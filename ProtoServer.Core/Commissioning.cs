@@ -141,7 +141,13 @@ public static class Commissioning
         finally
         {
             lock (results) finished = true;
-            try { await driver.StopAsync(); await driver.DisposeAsync(); } catch { /* best effort */ }
+            // Some connects (OPC UA discovery, a TCP connect to a host that never answers) ignore cancellation and
+            // can take the OS's TCP timeout (~75 s) to give up. Report now and let the stop finish in the background.
+            var stop = Task.Run(async () =>
+            {
+                try { await driver.StopAsync(); await driver.DisposeAsync(); } catch { /* best effort */ }
+            });
+            await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(2)));
         }
 
         List<TagProbe> tags;
