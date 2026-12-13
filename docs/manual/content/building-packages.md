@@ -1,6 +1,6 @@
 # Building the packages
 
-RizzServer is distributed as source code. You build the packages once per version, on any one computer, and copy
+ProtoServer is distributed as source code. You build the packages once per version, on any one computer, and copy
 them to the computers you install on. .NET publishes for every platform from every platform, so a single Windows,
 Linux or Mac build machine can produce all of them, with one exception: the Windows MSI is built on Windows.
 
@@ -50,7 +50,7 @@ dotnet --list-sdks          # a 10.0.x line must be listed
 
 ```bash
 git clone https://github.com/RizzDaddySolutions/RizzServer.git
-cd RizzServer
+cd ProtoServer
 git checkout <tag-or-branch>        # optional: the version you want to build
 ```
 
@@ -85,32 +85,32 @@ mkdir -p "$OUT"
 
 # Headless service
 for RID in linux-x64 linux-arm64 osx-arm64 osx-x64; do
-  dotnet publish RizzServer.Service -c Release -r "$RID" --self-contained true \
+  dotnet publish ProtoServer.Service -c Release -r "$RID" --self-contained true \
     -p:Version="$VERSION" -p:DebugType=None -p:DebugSymbols=false \
-    -o "$OUT/RizzServer.Service-$VERSION-$RID"
-  tar -czf "$OUT/RizzServer.Service-$VERSION-$RID.tar.gz" -C "$OUT/RizzServer.Service-$VERSION-$RID" .
+    -o "$OUT/ProtoServer.Service-$VERSION-$RID"
+  tar -czf "$OUT/ProtoServer.Service-$VERSION-$RID.tar.gz" -C "$OUT/ProtoServer.Service-$VERSION-$RID" .
 done
 
 # Desktop app
 for RID in linux-x64 linux-arm64 osx-arm64 osx-x64; do
-  dotnet publish RizzServer.App -c Release -r "$RID" --self-contained true \
+  dotnet publish ProtoServer.App -c Release -r "$RID" --self-contained true \
     -p:Version="$VERSION" -p:DebugType=None -p:DebugSymbols=false \
-    -o "$OUT/RizzServer-$VERSION-$RID"
-  tar -czf "$OUT/RizzServer-$VERSION-$RID.tar.gz" -C "$OUT/RizzServer-$VERSION-$RID" .
+    -o "$OUT/ProtoServer-$VERSION-$RID"
+  tar -czf "$OUT/ProtoServer-$VERSION-$RID.tar.gz" -C "$OUT/ProtoServer-$VERSION-$RID" .
 done
 ```
 
 > [!TIP]
 > Use `tar` rather than `zip` for Linux and macOS packages: `tar` keeps the executable permission of
-> `rizzserver-service` and `RizzServer`. The scripts do the same.
+> `protoserver-service` and `ProtoServer`. The scripts do the same.
 
 ## What you get
 
 | File | Contents |
 |---|---|
-| `artifacts/installer/RizzServer-<version>-x64.msi` | Windows installer of the desktop app |
-| `artifacts/portable/RizzServer-<version>-<rid>.zip` or `.tar.gz` | Desktop app (`RizzServer.exe` or `RizzServer`) |
-| `artifacts/portable/RizzServer.Service-<version>-<rid>.zip` or `.tar.gz` | Headless service (`rizzserver-service.exe` or `rizzserver-service`) |
+| `artifacts/installer/ProtoServer-<version>-x64.msi` | Windows installer of the desktop app |
+| `artifacts/portable/ProtoServer-<version>-<rid>.zip` or `.tar.gz` | Desktop app (`ProtoServer.exe` or `ProtoServer`) |
+| `artifacts/portable/ProtoServer.Service-<version>-<rid>.zip` or `.tar.gz` | Headless service (`protoserver-service.exe` or `protoserver-service`) |
 
 A service package is about 120 MB unpacked; the desktop app about 150 MB.
 
@@ -119,9 +119,9 @@ A service package is about 120 MB unpacked; the desktop app about 150 MB.
 For a quick try, no package is needed:
 
 ```bash
-dotnet run --project RizzServer.App          # desktop app
-dotnet run --project RizzServer.Service      # headless service; the first run prints an admin API key
+dotnet run --project ProtoServer.App          # desktop app
+dotnet run --project ProtoServer.Service      # headless service; the first run prints an admin API key
 ```
 
-Set `RIZZSERVER_DATA_DIR` to a scratch folder when you experiment, so that a test project does not overwrite your
+Set `PROTOSERVER_DATA_DIR` to a scratch folder when you experiment, so that a test project does not overwrite your
 real one (see [Ports, paths and files](ports-and-paths.md)).

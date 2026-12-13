@@ -7,10 +7,10 @@ service address and `$KEY` with an API key (`$env:KEY` in PowerShell).
 
 | Platform | Command | Expected |
 |---|---|---|
-| Linux | `systemctl is-active rizzserver` | `active` |
-| Windows | `(Get-Service RizzServer).Status` | `Running` |
-| macOS | `sudo launchctl print system/com.rizzdaddysolutions.rizzserver \| grep state` | `state = running` |
-| Docker | `docker ps --filter name=rizzserver --format '{{.Status}}'` | `Up …` |
+| Linux | `systemctl is-active protoserver` | `active` |
+| Windows | `(Get-Service ProtoServer).Status` | `Running` |
+| macOS | `sudo launchctl print system/com.rizzdaddysolutions.protoserver \| grep state` | `state = running` |
+| Docker | `docker ps --filter name=protoserver --format '{{.Status}}'` | `Up …` |
 
 ## The API answers
 
@@ -50,8 +50,8 @@ nc -vz <server> 4840                              # Linux, macOS
 Test-NetConnection <server> -Port 4840            # Windows
 ```
 
-Then connect any OPC UA client (UaExpert, the client of your SCADA) to `opc.tcp://<server>:4840/RizzServer` and browse
-`Objects ▸ RizzServer`. Channels, devices and tags appear as `ns=2;s=Channel.Device.Tag`.
+Then connect any OPC UA client (UaExpert, the client of your SCADA) to `opc.tcp://<server>:4840/ProtoServer` and browse
+`Objects ▸ ProtoServer`. Channels, devices and tags appear as `ns=2;s=Channel.Device.Tag`.
 
 ## The desktop app connects
 
@@ -60,14 +60,14 @@ On the engineering computer: **File ▸ Connect to Service…**, address and key
 
 ## A first project (optional)
 
-To test end to end without hardware, install the simulator plugin from `samples/RizzServer.Plugin.Simulator` (see
+To test end to end without hardware, install the simulator plugin from `samples/ProtoServer.Plugin.Simulator` (see
 `docs/PLUGINS.md`), add a channel with the Simulator driver in the desktop app, save, start the runtime and watch the
 values change in the Quick Client and in your OPC UA client.
 
 ## Security review
 
 ```bash
-rizzserver-service security-report
+protoserver-service security-report
 ```
 
 Lists what is exposed (anonymous OPC UA access, unencrypted endpoints, auto-accepted certificates, an API without a

@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:ProtoServer.App"
+             x:Class="ProtoServer.App.Views.ServerView">
+  <ScrollViewer>
+    <StackPanel IsEnabled="{Binding App.IsEditable}">
+      <Border Classes="section"><TextBlock Text="OPC UA Server — General" /></Border>
+      <Grid ColumnDefinitions="220,*">
+        <Border Classes="prop-label"><TextBlock Text="Application name" /></Border>
+        <Border Grid.Column="1" Classes="prop-value"><TextBox Text="{Binding Server.ApplicationName}" /></Border>
+      </Grid>
+      <Grid ColumnDefinitions="220,*">
+        <Border Classes="prop-label"><TextBlock Text="TCP port" /></Border>
+        <Border Grid.Column="1" Classes="prop-value"><TextBox Text="{Binding Server.Port}" /></Border>
+      </Grid>
+      <Grid ColumnDefinitions="220,*">
+        <Border Classes="prop-label"><TextBlock Text="Namespace URI" /></Border>
+        <Border Grid.Column="1" Classes="prop-value"><TextBox Text="{Binding Server.NamespaceUri}" /></Border>
+      </Grid>
+
+      <Border Classes="section"><TextBlock Text="Security" /></Border>
+      <Grid ColumnDefinitions="220,*">
+        <Border Classes="prop-label"><TextBlock Text="Allow unsecured connections" /></Border>
+        <Border Grid.Column="1" Classes="prop-value"><CheckBox IsChecked="{Binding Server.AllowNoSecurity}" VerticalAlignment="Center" /></Border>
+      </Grid>
+      <Grid ColumnDefinitions="220,*">
+        <Border Classes="prop-label"><TextBlock Text="Auto-accept client certificates" /></Border>
+        <Border Grid.Column="1" Classes="prop-value"><CheckBox IsChecked="{Binding Server.AutoAcceptCertificates}" VerticalAlignment="Center" /></Border>
+      </Grid>
+      <Grid ColumnDefinitions="220,*">
+        <Border Classes="prop-label"><TextBlock Text="Allow anonymous access" /></Border>
+        <Border Grid.Column="1" Classes="prop-value"><CheckBox IsChecked="{Binding Server.AllowAnonymous}" VerticalAlignment="Center" /></Border>
+      </Grid>
+
+      <Border Classes="section"><TextBlock Text="User Manager" /></Border>
+      <TextBlock Margin="8,6" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                 Text="Passwords are stored as salted hashes. Use a secured endpoint (turn off unsecured connections), otherwise the password travels unencrypted. Adding an existing name changes its password. Changes apply when the runtime is started." />
+      <DataGrid ItemsSource="{Binding Server.Users}" SelectedItem="{Binding SelectedUser, Mode=TwoWay}"
+                AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" Height="130" Margin="8,0"
+                local:ContextMenuBehavior.SelectOnRightClick="True">
+        <DataGrid.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="Remove User" Command="{Binding RemoveUserCommand}" />
+          </ContextMenu>
+        </DataGrid.ContextMenu>
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="User name" Binding="{Binding Username}" Width="*" />
+          <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="110" />
+        </DataGrid.Columns>
+      </DataGrid>
+      <Grid Margin="8,8,8,0" ColumnDefinitions="*,8,*,8,110,8,Auto,8,Auto">
+        <TextBox Text="{Binding NewUsername}" Watermark="User name" />
+        <TextBox Grid.Column="2" Text="{Binding NewPassword}" PasswordChar="●" Watermark="Password (8+ chars)" />
+        <ComboBox Grid.Column="4" ItemsSource="{Binding Roles}" SelectedItem="{Binding NewRole}"
+                  ToolTip.Tip="Viewer reads; Operator also writes tags; Admin the same plus administration. Anonymous sessions only read." />
+        <Button Grid.Column="6" Content="Add / update" Command="{Binding AddUserCommand}" />
+        <Button Grid.Column="8" Content="Remove selected" Command="{Binding RemoveUserCommand}" />
+      </Grid>
+      <TextBlock Margin="8,8" Text="{Binding UserMessage}" Foreground="{DynamicResource MutedBrush}" />
+
+      <Border Classes="section">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Security review" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="tool" Content="Check now" Command="{Binding ReviewSecurityCommand}" />
+        </Grid>
+      </Border>
+      <TextBlock Margin="8,6" Text="{Binding ReviewMessage}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding Findings}" Margin="8,0,8,12">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Margin="0,0,0,8" Spacing="1">
+              <TextBlock FontWeight="SemiBold">
+                <Run Text="{Binding Severity}" /><Run Text="  " /><Run Text="{Binding Title}" />
+              </TextBlock>
+              <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
+              <TextBlock Text="{Binding Fix, StringFormat='Fix: {0}'}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

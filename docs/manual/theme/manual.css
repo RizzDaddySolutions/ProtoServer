@@ -1,4 +1,4 @@
-/* RizzServer manuals: typography shared by the HTML manuals and the PDFs (print.css adds the page layout). */
+/* ProtoServer manuals: typography shared by the HTML manuals and the PDFs (print.css adds the page layout). */
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(assets/inter-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Inter'; font-style: italic; font-weight: 400; font-display: swap; src: url(assets/inter-latin-400-italic.woff2) format('woff2'); }
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(assets/inter-latin-600-normal.woff2) format('woff2'); }

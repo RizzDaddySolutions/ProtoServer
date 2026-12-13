@@ -1,7 +1,7 @@
 # System requirements
 
-RizzServer runs wherever .NET 10 runs. The lists below are the operating systems that .NET 10 supports and that the
-RizzServer packages are built for.
+ProtoServer runs wherever .NET 10 runs. The lists below are the operating systems that .NET 10 supports and that the
+ProtoServer packages are built for.
 
 ## Operating systems
 
@@ -39,7 +39,7 @@ distributions are not covered by the published archives; use the Docker image in
 
 ## Hardware
 
-RizzServer is light. The figures below are planning guidance for the service, not measured limits; the desktop app adds about 150 MB of memory for its user
+ProtoServer is light. The figures below are planning guidance for the service, not measured limits; the desktop app adds about 150 MB of memory for its user
 interface.
 
 | Size of the project | CPU | Memory | Disk |

@@ -40,19 +40,19 @@ sudo dnf install -y libX11 libICE libSM fontconfig             # Red Hat, Fedora
 ### 1. Create the service account
 
 ```bash
-sudo useradd --system --home /var/lib/rizzserver --create-home --shell /usr/sbin/nologin rizzserver
-sudo usermod -aG dialout rizzserver      # serial ports; use "uucp" instead of "dialout" on Fedora, Arch and SUSE
+sudo useradd --system --home /var/lib/protoserver --create-home --shell /usr/sbin/nologin protoserver
+sudo usermod -aG dialout protoserver      # serial ports; use "uucp" instead of "dialout" on Fedora, Arch and SUSE
 ```
 
-`/var/lib/rizzserver` becomes the service's data folder: project, API keys, certificates, logs.
+`/var/lib/protoserver` becomes the service's data folder: project, API keys, certificates, logs.
 
 ### 2. Unpack the program
 
 ```bash
-sudo mkdir -p /opt/rizzserver
-sudo tar -xzf RizzServer.Service-1.0.0-linux-x64.tar.gz -C /opt/rizzserver
-sudo chown -R root:root /opt/rizzserver
-sudo chmod 755 /opt/rizzserver/rizzserver-service
+sudo mkdir -p /opt/protoserver
+sudo tar -xzf ProtoServer.Service-1.0.0-linux-x64.tar.gz -C /opt/protoserver
+sudo chown -R root:root /opt/protoserver
+sudo chmod 755 /opt/protoserver/protoserver-service
 ```
 
 The program folder belongs to `root` and is read-only for the service, so the service cannot modify its own code.
@@ -63,7 +63,7 @@ Run the program once as the service account, with the service's data folder. The
 file and an **admin API key**, and prints the key:
 
 ```bash
-sudo -u rizzserver env RIZZSERVER_DATA_DIR=/var/lib/rizzserver /opt/rizzserver/rizzserver-service keys list
+sudo -u protoserver env PROTOSERVER_DATA_DIR=/var/lib/protoserver /opt/protoserver/protoserver-service keys list
 ```
 
 ```text
@@ -78,69 +78,69 @@ default              Admin     created 2026-12-05
 A shell alias saves typing for the commands that follow:
 
 ```bash
-alias rizz='sudo -u rizzserver env RIZZSERVER_DATA_DIR=/var/lib/rizzserver /opt/rizzserver/rizzserver-service'
-rizz keys list
+alias proto='sudo -u protoserver env PROTOSERVER_DATA_DIR=/var/lib/protoserver /opt/protoserver/protoserver-service'
+proto keys list
 ```
 
 ### 4. Install the systemd unit
 
-The unit file is `deploy/rizzserver.service` in the repository. Copy it from a checkout, or download it:
+The unit file is `deploy/protoserver.service` in the repository. Copy it from a checkout, or download it:
 
 ```bash
-sudo curl -fsSL -o /etc/systemd/system/rizzserver.service \
-  https://raw.githubusercontent.com/RizzDaddySolutions/RizzServer/main/deploy/rizzserver.service
+sudo curl -fsSL -o /etc/systemd/system/protoserver.service \
+  https://raw.githubusercontent.com/RizzDaddySolutions/RizzServer/main/deploy/protoserver.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now rizzserver
+sudo systemctl enable --now protoserver
 ```
 
-The unit runs `/opt/rizzserver/rizzserver-service` as `rizzserver` with
-`RIZZSERVER_DATA_DIR=/var/lib/rizzserver`, restarts it five seconds after a failure, reports readiness to systemd
+The unit runs `/opt/protoserver/protoserver-service` as `protoserver` with
+`PROTOSERVER_DATA_DIR=/var/lib/protoserver`, restarts it five seconds after a failure, reports readiness to systemd
 (`Type=notify`) and makes the rest of the file system read-only for it.
 
 ### 5. Check it
 
 ```bash
-systemctl status rizzserver
-journalctl -u rizzserver -n 50 --no-pager
+systemctl status protoserver
+journalctl -u protoserver -n 50 --no-pager
 curl http://127.0.0.1:5080/health
 ```
 
 `/health` answers `{"status":"ok","running":true}` once the runtime is up. Follow the log live with
-`journalctl -u rizzserver -f`.
+`journalctl -u protoserver -f`.
 
 ### Everyday commands
 
 ```bash
-sudo systemctl restart rizzserver
-sudo systemctl stop rizzserver
-sudo systemctl disable --now rizzserver     # stop and do not start at boot
+sudo systemctl restart protoserver
+sudo systemctl stop protoserver
+sudo systemctl disable --now protoserver     # stop and do not start at boot
 ```
 
 ### Change service settings
 
-Settings that belong to the service (API address, HTTPS) are in `/var/lib/rizzserver/service.json`; see
+Settings that belong to the service (API address, HTTPS) are in `/var/lib/protoserver/service.json`; see
 [Configuring the headless service](service-configuration.md). For environment variables, add a drop-in instead of
 editing the unit:
 
 ```bash
-sudo systemctl edit rizzserver
+sudo systemctl edit protoserver
 ```
 
 ```ini
 [Service]
-Environment=RIZZSERVER_API_URLS=https://0.0.0.0:5080
+Environment=PROTOSERVER_API_URLS=https://0.0.0.0:5080
 ```
 
 ```bash
-sudo systemctl restart rizzserver
+sudo systemctl restart protoserver
 ```
 
 ### Open the firewall
 
 ```bash
 # Ubuntu, Debian (ufw)
-sudo ufw allow 4840/tcp comment 'RizzServer OPC UA'
-sudo ufw allow 5080/tcp comment 'RizzServer API (HTTPS only)'
+sudo ufw allow 4840/tcp comment 'ProtoServer OPC UA'
+sudo ufw allow 5080/tcp comment 'ProtoServer API (HTTPS only)'
 
 # Red Hat, Rocky, AlmaLinux, Fedora, SUSE (firewalld)
 sudo firewall-cmd --permanent --add-port=4840/tcp
@@ -153,11 +153,11 @@ Open 5080 only after the API is set up for HTTPS: until then it listens on `127.
 ### SELinux (Red Hat family)
 
 With SELinux enforcing, a program in `/opt` started by systemd may be denied. If `journalctl` shows
-`Permission denied` at start and `ausearch -m avc -ts recent` lists `rizzserver-service`, label the program folder:
+`Permission denied` at start and `ausearch -m avc -ts recent` lists `protoserver-service`, label the program folder:
 
 ```bash
-sudo semanage fcontext -a -t bin_t '/opt/rizzserver(/.*)?'
-sudo restorecon -Rv /opt/rizzserver
+sudo semanage fcontext -a -t bin_t '/opt/protoserver(/.*)?'
+sudo restorecon -Rv /opt/protoserver
 ```
 
 ## Install the desktop app
@@ -165,27 +165,27 @@ sudo restorecon -Rv /opt/rizzserver
 The desktop app is a per-user program; no administrator rights are needed.
 
 ```bash
-mkdir -p ~/.local/opt/rizzserver
-tar -xzf RizzServer-1.0.0-linux-x64.tar.gz -C ~/.local/opt/rizzserver
-~/.local/opt/rizzserver/RizzServer
+mkdir -p ~/.local/opt/protoserver
+tar -xzf ProtoServer-1.0.0-linux-x64.tar.gz -C ~/.local/opt/protoserver
+~/.local/opt/protoserver/ProtoServer
 ```
 
 To start it from the applications menu, add a launcher:
 
 ```bash
 mkdir -p ~/.local/share/applications
-cat > ~/.local/share/applications/rizzserver.desktop <<DESKTOP
+cat > ~/.local/share/applications/protoserver.desktop <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=RizzServer
+Name=ProtoServer
 Comment=OPC UA gateway
-Exec=$HOME/.local/opt/rizzserver/RizzServer
+Exec=$HOME/.local/opt/protoserver/ProtoServer
 Terminal=false
 Categories=Development;Network;
 DESKTOP
 ```
 
-The app keeps its project and settings in `~/.config/RizzServer`. Serial ports need your user in the `dialout`
+The app keeps its project and settings in `~/.config/ProtoServer`. Serial ports need your user in the `dialout`
 group (`sudo usermod -aG dialout $USER`, then sign out and in again).
 
 > [!TIP]
@@ -196,14 +196,14 @@ group (`sudo usermod -aG dialout $USER`, then sign out and in again).
 ## Remove
 
 ```bash
-sudo systemctl disable --now rizzserver
-sudo rm /etc/systemd/system/rizzserver.service
+sudo systemctl disable --now protoserver
+sudo rm /etc/systemd/system/protoserver.service
 sudo systemctl daemon-reload
-sudo rm -rf /opt/rizzserver
+sudo rm -rf /opt/protoserver
 # Data and account (only if you no longer need the project, keys and certificates):
-sudo userdel rizzserver
-sudo rm -rf /var/lib/rizzserver
+sudo userdel protoserver
+sudo rm -rf /var/lib/protoserver
 
 # Desktop app
-rm -rf ~/.local/opt/rizzserver ~/.local/share/applications/rizzserver.desktop
+rm -rf ~/.local/opt/protoserver ~/.local/share/applications/protoserver.desktop
 ```

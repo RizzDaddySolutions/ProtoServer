@@ -54,14 +54,14 @@ When a saved key no longer works (for example after `keys revoke`), the window s
 
 ## Where the key is stored
 
-The key is never written to `ui-settings.json`, the project, or any other file of RizzServer. It goes to the
+The key is never written to `ui-settings.json`, the project, or any other file of ProtoServer. It goes to the
 credential store of the operating system, under the signed-in user, one entry per service address:
 
 | Platform | Store | Entry | Protection |
 |---|---|---|---|
-| Windows | **Credential Manager** (Windows Credentials) | Generic credential `RizzServer:<address>` | Encrypted with DPAPI for your Windows account |
-| macOS | **Keychain** (login keychain) | Password item, service `RizzServer`, account `<address>` | Encrypted by the Keychain; macOS asks before an app it does not recognise reads it |
-| Linux | **Secret Service** keyring: GNOME Keyring, KWallet, KeePassXC | Item *RizzServer API key (&lt;address&gt;)*, attributes `service=RizzServer`, `account=<address>` | Encrypted in your keyring, unlocked at sign-in |
+| Windows | **Credential Manager** (Windows Credentials) | Generic credential `ProtoServer:<address>` | Encrypted with DPAPI for your Windows account |
+| macOS | **Keychain** (login keychain) | Password item, service `ProtoServer`, account `<address>` | Encrypted by the Keychain; macOS asks before an app it does not recognise reads it |
+| Linux | **Secret Service** keyring: GNOME Keyring, KWallet, KeePassXC | Item *ProtoServer API key (&lt;address&gt;)*, attributes `service=ProtoServer`, `account=<address>` | Encrypted in your keyring, unlocked at sign-in |
 
 `<address>` is the service address in lower case without a trailing slash, for example
 `https://gateway01.example.com:5080`.
@@ -71,8 +71,8 @@ credential store of the operating system, under the signed-in user, one entry pe
 **Windows** (Command Prompt or PowerShell):
 
 ```powershell
-cmdkey /list:RizzServer*
-cmdkey /delete:RizzServer:https://gateway01.example.com:5080
+cmdkey /list:ProtoServer*
+cmdkey /delete:ProtoServer:https://gateway01.example.com:5080
 ```
 
 or **Control Panel ▸ Credential Manager ▸ Windows Credentials**.
@@ -80,17 +80,17 @@ or **Control Panel ▸ Credential Manager ▸ Windows Credentials**.
 **macOS**:
 
 ```bash
-security find-generic-password -s RizzServer -a https://gateway01.example.com:5080
-security delete-generic-password -s RizzServer -a https://gateway01.example.com:5080
+security find-generic-password -s ProtoServer -a https://gateway01.example.com:5080
+security delete-generic-password -s ProtoServer -a https://gateway01.example.com:5080
 ```
 
-or the **Keychain Access** app (search for *RizzServer*).
+or the **Keychain Access** app (search for *ProtoServer*).
 
 **Linux** (`secret-tool` is in the `libsecret-tools` package):
 
 ```bash
-secret-tool search --all service RizzServer
-secret-tool clear service RizzServer account https://gateway01.example.com:5080
+secret-tool search --all service ProtoServer
+secret-tool clear service ProtoServer account https://gateway01.example.com:5080
 ```
 
 or **Passwords and Keys** (Seahorse) on GNOME, **KWalletManager** on KDE.
@@ -140,19 +140,19 @@ time you connect, **Connect to Service** shows **Trust this certificate?** with 
 
    ```bash
    # Linux (systemd service)
-   sudo openssl pkcs12 -in /var/lib/rizzserver/service-cert.pfx -nokeys -passin pass: | openssl x509 -noout -fingerprint -sha256
+   sudo openssl pkcs12 -in /var/lib/protoserver/service-cert.pfx -nokeys -passin pass: | openssl x509 -noout -fingerprint -sha256
 
    # macOS (launchd daemon)
-   openssl pkcs12 -in /usr/local/var/rizzserver/service-cert.pfx -nokeys -passin pass: | openssl x509 -noout -fingerprint -sha256
+   openssl pkcs12 -in /usr/local/var/protoserver/service-cert.pfx -nokeys -passin pass: | openssl x509 -noout -fingerprint -sha256
 
    # Docker (on the host)
-   docker cp rizzserver:/data/service-cert.pfx /tmp/rizz-cert.pfx
-   openssl pkcs12 -in /tmp/rizz-cert.pfx -nokeys -passin pass: | openssl x509 -noout -fingerprint -sha256
+   docker cp protoserver:/data/service-cert.pfx /tmp/protoserver-cert.pfx
+   openssl pkcs12 -in /tmp/protoserver-cert.pfx -nokeys -passin pass: | openssl x509 -noout -fingerprint -sha256
    ```
 
    ```powershell
    # Windows service
-   $c = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]::LoadPkcs12FromFile('C:\ProgramData\RizzServer\service-cert.pfx', '')
+   $c = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]::LoadPkcs12FromFile('C:\ProgramData\ProtoServer\service-cert.pfx', '')
    $c.GetCertHashString('SHA256')
    ```
 
@@ -193,11 +193,11 @@ Import-Certificate -FilePath .\gateway01.crt -CertStoreLocation Cert:\CurrentUse
 sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain gateway01.crt
 
 # Debian, Ubuntu
-sudo cp gateway01.crt /usr/local/share/ca-certificates/rizzserver-gateway01.crt
+sudo cp gateway01.crt /usr/local/share/ca-certificates/protoserver-gateway01.crt
 sudo update-ca-certificates
 
 # Red Hat, Rocky, AlmaLinux, Fedora
-sudo cp gateway01.crt /etc/pki/ca-trust/source/anchors/rizzserver-gateway01.crt
+sudo cp gateway01.crt /etc/pki/ca-trust/source/anchors/protoserver-gateway01.crt
 sudo update-ca-trust
 ```
 

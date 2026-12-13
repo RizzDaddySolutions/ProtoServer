@@ -1,8 +1,8 @@
-# RizzServer
+# ProtoServer
 
 A cross-platform (Windows, Linux, macOS) OPC UA server with an Avalonia desktop UI inspired by industrial configuration tools. It gathers data from other protocols and serves it as OPC UA nodes. Built on .NET 10.
 
-**Installing?** Read the **[Installation and Configuration Manual](docs/RizzServer-Installation-and-Configuration-Manual.pdf)** (PDF): building the packages, installing the desktop app and the headless service on Windows, Linux, macOS and Docker with every terminal command, configuring the service and its API keys, and connecting the desktop app to a headless server. Its chapters are also readable on GitHub in [docs/manual/content](docs/manual/content/), and [docs/manual](docs/manual/README.md) explains how to rebuild it.
+**Installing?** Read the **[Installation and Configuration Manual](docs/ProtoServer-Installation-and-Configuration-Manual.pdf)** (PDF): building the packages, installing the desktop app and the headless service on Windows, Linux, macOS and Docker with every terminal command, configuring the service and its API keys, and connecting the desktop app to a headless server. Its chapters are also readable on GitHub in [docs/manual/content](docs/manual/content/), and [docs/manual](docs/manual/README.md) explains how to rebuild it.
 
 | Protocol | Driver | Tag address |
 |---|---|---|
@@ -17,11 +17,11 @@ A cross-platform (Windows, Linux, macOS) OPC UA server with an Avalonia desktop 
 
 ## Layout
 
-- `RizzServer.Core` – config models, `GatewayEngine` (drivers → live tag table), driver catalog
-- `RizzServer.Drivers` – protocol drivers; each derives from `DriverBase` (connect/poll/auto-reconnect)
-- `RizzServer.Server` – OPC UA endpoint (OPC Foundation stack); address space is `Objects/RizzServer/<Channel>/<Device>/<Tag>` (NodeIds `ns=2;s=Channel.Device.Tag`)
-- `RizzServer.Sdk` – the small contract for writing your own driver plugin ([docs/PLUGINS.md](docs/PLUGINS.md)); `samples/` has a working simulator plugin
-- `RizzServer.App` – Avalonia app. Project tree (Connectivity ▸ channels ▸ devices, Templates, Northbound outputs, OPC UA Server, Quick Client), property-grid editors, tag grid, event log, Start/Stop Runtime in the toolbar
+- `ProtoServer.Core` – config models, `GatewayEngine` (drivers → live tag table), driver catalog
+- `ProtoServer.Drivers` – protocol drivers; each derives from `DriverBase` (connect/poll/auto-reconnect)
+- `ProtoServer.Server` – OPC UA endpoint (OPC Foundation stack); address space is `Objects/ProtoServer/<Channel>/<Device>/<Tag>` (NodeIds `ns=2;s=Channel.Device.Tag`)
+- `ProtoServer.Sdk` – the small contract for writing your own driver plugin ([docs/PLUGINS.md](docs/PLUGINS.md)); `samples/` has a working simulator plugin
+- `ProtoServer.App` – Avalonia app. Project tree (Connectivity ▸ channels ▸ devices, Templates, Northbound outputs, OPC UA Server, Quick Client), property-grid editors, tag grid, event log, Start/Stop Runtime in the toolbar
 
 ## Channels, devices and tags
 
@@ -36,7 +36,7 @@ Writable tags push OPC UA writes back to the device through the owning driver.
 
 ### OPC UA client channels
 
-An OPC UA client channel connects to another OPC UA server (a PLC, another gateway, a SCADA server) and republishes its variables as RizzServer tags.
+An OPC UA client channel connects to another OPC UA server (a PLC, another gateway, a SCADA server) and republishes its variables as ProtoServer tags.
 
 - **Channel settings**: endpoint URL (`opc.tcp://host:4840/path`), security mode (`None`, `Sign`, `SignAndEncrypt`, or `Secure` for the best the server offers), security policy (`Auto` picks the strongest the server offers for that mode, or name one: `Basic256Sha256`, `Aes128_Sha256_RsaOaep`, `Aes256_Sha256_RsaPss`), username and password (blank = anonymous) and *Auto-accept server certificate* (default `False`).
 - **Browse Server**: on a device of the channel, click **Browse Server…** above the tag grid (or right-click the device). The tree shows the server's Objects folder and loads each folder as you expand it; the selected node's NodeId, class, data type, access and description are shown below it. Tick variables to pick them, or tick a folder (or right-click it ▸ **Add All Variables Below**) to pick every variable in it and all its sub-folders: the subtree is walked on the server in one call, up to 5000 variables, leaving out properties such as EURange and the standard Server object. A folder's box is ticked when everything below it is picked and shows a square when only some is. The picked variables are listed under **Tags to Add**, where tag names can be edited (variables picked through a folder are named with their path below it, e.g. `Boiler_Temperature`) and rows removed; then click **Add Tags**. Each tag gets its NodeId as address, the closest data type (arrays, structures and other types become `String`), ReadWrite access when the server allows writes, and the node's description. Nodes the device already has are marked and skipped. When connected to a service, browsing runs on the service, so the remote server is reached from where the channel runs; with a service older than this version, folders are walked from the app one by one (slower).
@@ -48,12 +48,12 @@ An OPC UA client channel connects to another OPC UA server (a PLC, another gatew
 ## Run
 
 ```powershell
-dotnet run --project RizzServer.App
+dotnet run --project ProtoServer.App
 ```
 
-Configuration is stored in `%AppData%\RizzServer\config.json` (Windows), `~/.config/RizzServer/config.json` (Linux) or `~/Library/Application Support/RizzServer/config.json` (macOS), with passwords encrypted (see Security below). Certificates live in a `pki` folder next to it, and UI preferences (theme, window size and position, pane sizes) in `ui-settings.json`. Set the `RIZZSERVER_DATA_DIR` environment variable to keep all of these in another folder (portable use).
+Configuration is stored in `%AppData%\ProtoServer\config.json` (Windows), `~/.config/ProtoServer/config.json` (Linux) or `~/Library/Application Support/ProtoServer/config.json` (macOS), with passwords encrypted (see Security below). Certificates live in a `pki` folder next to it, and UI preferences (theme, window size and position, pane sizes) in `ui-settings.json`. Set the `PROTOSERVER_DATA_DIR` environment variable to keep all of these in another folder (portable use).
 
-**View ▸ Theme: System / Light / Dark** switches the look; System follows the operating system and is the default. The window remembers its size, position and maximised state. Default endpoint: `opc.tcp://<host>:4840/RizzServer`.
+**View ▸ Theme: System / Light / Dark** switches the look; System follows the operating system and is the default. The window remembers its size, position and maximised state. Default endpoint: `opc.tcp://<host>:4840/ProtoServer`.
 
 ## Protocol Designer (serial protocols)
 
@@ -77,11 +77,11 @@ Detection is heuristic: it needs a few dozen frames, and when a protocol has no 
 
 ## Headless service and REST API
 
-`RizzServer.Service` runs the same runtime (drivers + OPC UA server) with no UI: as a console process, a Windows service, a systemd service or in Docker. It loads the project file, starts it, and exposes a REST API for configuration and monitoring.
+`ProtoServer.Service` runs the same runtime (drivers + OPC UA server) with no UI: as a console process, a Windows service, a systemd service or in Docker. It loads the project file, starts it, and exposes a REST API for configuration and monitoring.
 
 ```powershell
-dotnet run --project RizzServer.Service                      # API on http://127.0.0.1:5080; the first run prints an admin API key once
-dotnet run --project RizzServer.Service -- keys create grafana Viewer   # more keys, with a role
+dotnet run --project ProtoServer.Service                      # API on http://127.0.0.1:5080; the first run prints an admin API key once
+dotnet run --project ProtoServer.Service -- keys create grafana Viewer   # more keys, with a role
 ```
 
 ```bash
@@ -106,10 +106,10 @@ curl -N -H "Authorization: Bearer $KEY" "http://127.0.0.1:5080/api/v1/stream?sna
 | System | `GET /drivers` (every driver and its settings), `GET /plugins`, `GET /log`, `GET /health` (no key), `GET /openapi/v1.json` |
 
 - **Same rules as the desktop app.** Names must be unique and period-free, settings are validated against the driver catalogue, and a change is applied to a copy, validated as a whole and then saved, so a bad request never leaves a half-edited project. Configuration changes return `409` while the runtime runs; stop it, change, start it again.
-- **Authentication.** Every call except `/health` and the OpenAPI document needs `Authorization: Bearer <key>` (or `X-Api-Key`). Keys have a role (Viewer reads, Operator also writes tag values and runs commissioning tests, Admin does everything), are stored only as hashes, and are created with `rizzserver-service keys create <name> <role>` or `POST /security/keys`. The first run creates one admin key and prints it once. `RIZZSERVER_API_KEY` adds an admin key from the environment. Keys from the earlier single-key version are migrated. Passwords of drivers (MQTT, OPC UA client) are never returned (`********`); sending the mask back keeps the stored value.
+- **Authentication.** Every call except `/health` and the OpenAPI document needs `Authorization: Bearer <key>` (or `X-Api-Key`). Keys have a role (Viewer reads, Operator also writes tag values and runs commissioning tests, Admin does everything), are stored only as hashes, and are created with `protoserver-service keys create <name> <role>` or `POST /security/keys`. The first run creates one admin key and prints it once. `PROTOSERVER_API_KEY` adds an admin key from the environment. Keys from the earlier single-key version are migrated. Passwords of drivers (MQTT, OPC UA client) are never returned (`********`); sending the mask back keeps the stored value.
 - **Network exposure.** The API listens on loopback only by default. To expose it, use an `https://` URL in `Urls` (a self-signed certificate is created, or set `CertificatePath` and `CertificatePassword`); the service refuses to start on a non-loopback address with no key, or over plain HTTP unless `AllowInsecureRemote` is set (for a TLS-terminating reverse proxy).
-- **Data folder.** `service.json`, `config.json` and `pki/` live in `RIZZSERVER_DATA_DIR` (default: the per-user application-data folder). The desktop app uses the same folder, so on one machine you can configure with the UI and run with the service; do not run both at once (they would share the OPC UA port).
-- **Settings** (`service.json` / environment): `Urls` / `RIZZSERVER_API_URLS`, `ApiKeys` / `RIZZSERVER_API_KEY`, `CertificatePath`, `AllowInsecureRemote`, `MaxFailedAuth`, `AutoStart` / `RIZZSERVER_AUTOSTART` (start the runtime with the process; default true).
+- **Data folder.** `service.json`, `config.json` and `pki/` live in `PROTOSERVER_DATA_DIR` (default: the per-user application-data folder). The desktop app uses the same folder, so on one machine you can configure with the UI and run with the service; do not run both at once (they would share the OPC UA port).
+- **Settings** (`service.json` / environment): `Urls` / `PROTOSERVER_API_URLS`, `ApiKeys` / `PROTOSERVER_API_KEY`, `CertificatePath`, `AllowInsecureRemote`, `MaxFailedAuth`, `AutoStart` / `PROTOSERVER_AUTOSTART` (start the runtime with the process; default true).
 
 ### Manage a service from the desktop app
 
@@ -120,23 +120,23 @@ curl -N -H "Authorization: Bearer $KEY" "http://127.0.0.1:5080/api/v1/stream?sna
 - **The API key is typed once.** After a successful connection it is saved in the operating system's secure store, per service address: Windows Credential Manager, the macOS Keychain, or the Secret Service keyring on Linux (GNOME Keyring, KWallet) via libsecret. Next time the window fills it in; typing a new key replaces it, and *Forget saved key* (or clearing *Remember the key*) removes it. Keys are never written to `ui-settings.json`. Without a keyring (some minimal Linux desktops) nothing is saved and the key is asked for each time. Use HTTPS (built-in, or a reverse proxy) or an SSH tunnel when connecting across a network.
 - **Self-signed HTTPS.** The first connection to a service whose certificate this computer does not trust (the service's own self-signed one) asks *Trust this certificate?* with its SHA-256 fingerprint to compare with the server's. A trusted certificate is pinned for that address (`TrustedCertificates` in `ui-settings.json`): only that certificate is accepted from then on, and a changed one asks again. *Forget certificate* removes the pin.
 
-Deployment files: `Dockerfile` and `deploy/docker-compose.yml` (the API listens on HTTPS with a self-signed certificate inside the container), `deploy/rizzserver.service` (systemd), `deploy/install-windows-service.ps1`, `deploy/com.rizzdaddysolutions.rizzserver.plist` (macOS launchd). Step-by-step instructions are in the [manual](docs/RizzServer-Installation-and-Configuration-Manual.pdf). Build a self-contained service with `./installer/publish-portable.ps1 -Component Service`. The Docker, systemd and Windows-service files have not been run yet; the service itself is tested as a plain process (Windows).
+Deployment files: `Dockerfile` and `deploy/docker-compose.yml` (the API listens on HTTPS with a self-signed certificate inside the container), `deploy/protoserver.service` (systemd), `deploy/install-windows-service.ps1`, `deploy/com.rizzdaddysolutions.protoserver.plist` (macOS launchd). Step-by-step instructions are in the [manual](docs/ProtoServer-Installation-and-Configuration-Manual.pdf). Build a self-contained service with `./installer/publish-portable.ps1 -Component Service`. The Docker, systemd and Windows-service files have not been run yet; the service itself is tested as a plain process (Windows).
 ## Config as code
 
 A project is plain data, so it can live in Git and be reviewed like code.
 
 ```powershell
-rizzserver-service export project.yaml          # JSON or YAML by extension; secrets become ${env:NAME} references
-rizzserver-service validate project.yaml        # exit 1 with the problems listed (use it in CI)
-rizzserver-service diff project.yaml            # what applying it would change, by name (against the stored project)
-rizzserver-service diff before.yaml after.yaml
-rizzserver-service apply project.yaml [--dry-run]
-rizzserver-service schema > project.schema.json # JSON Schema for editor completion
-rizzserver-service --config project.yaml        # run straight from the file; edits to the file reload the running project
+protoserver-service export project.yaml          # JSON or YAML by extension; secrets become ${env:NAME} references
+protoserver-service validate project.yaml        # exit 1 with the problems listed (use it in CI)
+protoserver-service diff project.yaml            # what applying it would change, by name (against the stored project)
+protoserver-service diff before.yaml after.yaml
+protoserver-service apply project.yaml [--dry-run]
+protoserver-service schema > project.schema.json # JSON Schema for editor completion
+protoserver-service --config project.yaml        # run straight from the file; edits to the file reload the running project
 ```
 
 - Settings are written in sorted order so diffs are small. YAML may write numbers and booleans unquoted (`Port: 502`); they are read as the text they are.
-- **Secrets stay out of the file.** An exported file has `Password: ${env:RIZZ_BROKER_PASSWORD}`; the CLI lists the variables to set. `${file:/run/secrets/x}` reads a secret from a file. References are resolved when the runtime starts and never written back. `diff` shows a changed secret as `secret:ab12cd34`, never its value.
+- **Secrets stay out of the file.** An exported file has `Password: ${env:PROTO_BROKER_PASSWORD}`; the CLI lists the variables to set. `${file:/run/secrets/x}` reads a secret from a file. References are resolved when the runtime starts and never written back. `diff` shows a changed secret as `secret:ab12cd34`, never its value.
 - With `--config`, the file is the truth: the service validates it at startup, refuses to start if it is invalid, reloads when it changes (a bad edit is logged and ignored, the running project keeps running) and its REST API refuses configuration edits.
 - `POST /api/v1/config/apply?restart=true` does the same through the API, e.g. from a CI job.
 
@@ -149,7 +149,7 @@ rizzserver-service --config project.yaml        # run straight from the file; ed
 
 Outputs publish tag values to other systems while the runtime runs (tree: **Northbound**):
 
-- **MQTT publisher**: one topic per tag (`rizzserver/{channel}/{device}/{tag}`, `{path}` also available), JSON (`path`, `value`, `quality`, `timestamp`, `units`) or the bare value, retained, QoS 0-2, on change or at an interval, an online/offline status topic with a last will, a fresh snapshot after every reconnect.
+- **MQTT publisher**: one topic per tag (`protoserver/{channel}/{device}/{tag}`, `{path}` also available), JSON (`path`, `value`, `quality`, `timestamp`, `units`) or the bare value, retained, QoS 0-2, on change or at an interval, an online/offline status topic with a last will, a fresh snapshot after every reconnect.
 - **HTTP webhook**: batches of values as JSON to a URL on an interval, optional `Authorization` header, retry with the latest value per tag after a failure.
 - A path filter per output (`Plant.PLC1.*;*.Alarm*`), live counters and the last error in the UI and `GET /outputs/status`. A broker that is down never affects the runtime.
 
@@ -162,11 +162,11 @@ Outputs publish tag values to other systems while the runtime runs (tree: **Nort
 
 ## Security
 
-- **Secrets at rest**: driver, output and peer passwords are encrypted in `config.json` (AES-256-GCM, key in `secret.key` next to it or in `RIZZSERVER_SECRET_KEY`); plain values from older files are encrypted on the next save. Back up `secret.key` with the project: without it the passwords cannot be read.
+- **Secrets at rest**: driver, output and peer passwords are encrypted in `config.json` (AES-256-GCM, key in `secret.key` next to it or in `PROTOSERVER_SECRET_KEY`); plain values from older files are encrypted on the next save. Back up `secret.key` with the project: without it the passwords cannot be read.
 - **OPC UA**: users have roles. Anonymous sessions and Viewers read; Operators and Admins write. Five wrong passwords lock a user name for five minutes. Passwords are PBKDF2 hashes.
 - **REST API**: hashed keys with roles, blocking of an address after repeated wrong keys, HTTPS (see above).
-- **Audit log** (`audit.log`): logins and failures, tag writes (who, which tag, which value), API changes, key and user changes, failovers. It is a hash chain: `rizzserver-service audit verify` (or `GET /audit/verify`) proves nothing was edited or removed in the middle. `audit tail` prints the latest entries. It does not stop someone with file access from deleting the whole file; ship it elsewhere if that matters.
-- **Security review**: Server page ▸ *Check now*, `GET /security/report` or `rizzserver-service security-report` lists what is exposed (anonymous access, unencrypted OPC UA, auto-accepted certificates, a key-less or plain-HTTP API, brokers without TLS) with the fix. `rizzserver-service harden` applies the OPC UA fixes (creating an admin user with a generated password it prints once).
+- **Audit log** (`audit.log`): logins and failures, tag writes (who, which tag, which value), API changes, key and user changes, failovers. It is a hash chain: `protoserver-service audit verify` (or `GET /audit/verify`) proves nothing was edited or removed in the middle. `audit tail` prints the latest entries. It does not stop someone with file access from deleting the whole file; ship it elsewhere if that matters.
+- **Security review**: Server page ▸ *Check now*, `GET /security/report` or `protoserver-service security-report` lists what is exposed (anonymous access, unencrypted OPC UA, auto-accepted certificates, a key-less or plain-HTTP API, brokers without TLS) with the fix. `protoserver-service harden` applies the OPC UA fixes (creating an admin user with a generated password it prints once).
 - Defaults are unchanged so a new project works out of the box; the review exists to make closing them a one-step job.
 
 ## Redundancy
@@ -178,7 +178,7 @@ Redundancy:
   Enabled: true
   Role: Primary            # the other node: Secondary
   PeerUrl: https://plc2:5080
-  PeerApiKey: ${env:RIZZ_PEER_API_KEY}   # an Admin key of the peer
+  PeerApiKey: ${env:PROTO_PEER_API_KEY}   # an Admin key of the peer
   PeerCertificateThumbprint: ""          # SHA-256 of a self-signed peer certificate (pins it)
   HeartbeatMs: 1000
   FailoverAfterMs: 5000
@@ -193,7 +193,7 @@ Redundancy:
 
 ## Driver plugins
 
-Write a driver for a protocol RizzServer does not speak, in a few dozen lines, without touching the server: [docs/PLUGINS.md](docs/PLUGINS.md). A plugin is a class library built against `RizzServer.Sdk`; copy its output to `plugins/<name>/` (next to the program or in the data folder) and it appears in the driver list with its own settings. Plugins run in their own load context; failures are reported per plugin; every assembly's SHA-256 is logged and `plugins/trusted.txt` can restrict loading to builds you approve. **A plugin is code running with the server's rights: install only plugins you trust.** `samples/RizzServer.Plugin.Simulator` is a driver that needs no hardware (sine, ramp, random, counter, writable memory cells), handy for trying everything above.
+Write a driver for a protocol ProtoServer does not speak, in a few dozen lines, without touching the server: [docs/PLUGINS.md](docs/PLUGINS.md). A plugin is a class library built against `ProtoServer.Sdk`; copy its output to `plugins/<name>/` (next to the program or in the data folder) and it appears in the driver list with its own settings. Plugins run in their own load context; failures are reported per plugin; every assembly's SHA-256 is logged and `plugins/trusted.txt` can restrict loading to builds you approve. **A plugin is code running with the server's rights: install only plugins you trust.** `samples/ProtoServer.Plugin.Simulator` is a driver that needs no hardware (sine, ramp, random, counter, writable memory cells), handy for trying everything above.
 
 ## Windows installer
 
@@ -202,7 +202,7 @@ Write a driver for a protocol RizzServer does not speak, in a few dozen lines, w
 ./installer/build.ps1 -Version 1.2.0
 ```
 
-Produces `artifacts/installer/RizzServer-<version>-x64.msi` (WiX 5, self-contained .NET 10 – no runtime needed on the target PC). It installs per machine to `Program Files\RizzServer`, adds a Start menu shortcut and upgrades in place when you install a newer version. Uninstall keeps your settings in `%AppData%\RizzServer`. Windows Firewall may ask to allow the OPC UA port the first time the server starts.
+Produces `artifacts/installer/ProtoServer-<version>-x64.msi` (WiX 5, self-contained .NET 10 – no runtime needed on the target PC). It installs per machine to `Program Files\ProtoServer`, adds a Start menu shortcut and upgrades in place when you install a newer version. Uninstall keeps your settings in `%AppData%\ProtoServer`. Windows Firewall may ask to allow the OPC UA port the first time the server starts.
 
 ## Portable builds (Linux, macOS, Windows)
 
@@ -211,12 +211,34 @@ Produces `artifacts/installer/RizzServer-<version>-x64.msi` (WiX 5, self-contain
 ./installer/publish-portable.ps1 -Runtimes linux-x64
 ```
 
-Writes self-contained archives to `artifacts/portable/` (`.zip` for Windows, `.tar.gz` otherwise). Extract and run `RizzServer`. Linux/macOS builds are cross-published from Windows and have not been run on those systems yet.
+Writes self-contained archives to `artifacts/portable/` (`.zip` for Windows, `.tar.gz` otherwise). Extract and run `ProtoServer`. Linux/macOS builds are cross-published from Windows and have not been run on those systems yet.
+
+## Upgrading from RizzServer
+
+ProtoServer was called RizzServer before. An existing installation keeps working after the upgrade:
+
+- **Data folder.** The desktop app (and a service without a data-folder variable) copies the old per-user folder
+  (`%APPDATA%\RizzServer`, `~/.config/RizzServer`) to `ProtoServer` the first time it starts, if the new folder doesn't exist yet.
+  The old folder is left in place; delete it once you're happy with the upgrade.
+- **Environment variables.** Every `PROTOSERVER_*` variable falls back to the old `RIZZSERVER_*` name
+  (`RIZZSERVER_DATA_DIR`, `RIZZSERVER_API_KEY`, `RIZZSERVER_API_URLS`, `RIZZSERVER_SECRET_KEY`, ...), so existing unit files,
+  scripts and containers find their data. Rename them when convenient.
+- **Saved API keys.** The desktop app reads a key saved by RizzServer and moves it to the new name in Windows Credential Manager,
+  the macOS Keychain or the Linux keyring.
+- **Windows installer.** The MSI keeps the same upgrade code, so it replaces RizzServer (now in `C:\Program Files\ProtoServer`).
+- **Docker.** The compose volume is now `protoserver-data`. To keep using the old one, declare it in `deploy/docker-compose.yml`
+  as `protoserver-data: { external: true, name: deploy_rizzserver-data }` (the name `docker volume ls` shows).
+- **What changes for you.** The service executable is now `protoserver-service`, so a service registered under the old name
+  (systemd `rizzserver`, Windows service `RizzServer`, launchd `com.rizzdaddysolutions.rizzserver`) has to be re-registered with
+  the new files in `deploy/`; point it at the old data folder (or move the folder) to keep the project, keys and certificates.
+  The OPC UA endpoint is now `opc.tcp://<host>:4840/ProtoServer` and the root folder `Objects/ProtoServer`; NodeIds
+  (`ns=2;s=Channel.Device.Tag`) are unchanged. Because the application URI is now `urn:<host>:ProtoServer`, the server creates
+  a new OPC UA application certificate on first start, and OPC UA clients have to trust it once.
 
 ## Notes
 
 - **Edit ▸ New Channel…** opens the wizard: channel name → driver → communication settings (detected serial ports are listed) → first device (name, device settings, scan rate) → summary. **New Device…** runs the device half of it for an existing channel. Tags are added in the device's tag grid.
-- **Import CSV… / Export CSV…** (File menu or the tag grid) bring tags in and out in KEPServerEX's column layout: `Tag Name, Address, Data Type, Client Access`. Kepware type names (Short, Word, Long, DWord, LLong, QWord, Float, Double, Boolean, String) and `Read Only` / `Read/Write` are understood, comma, semicolon or tab delimiters are detected, and extra columns are ignored. Existing tags with the same name are updated; bad rows are skipped and listed. Addresses are driver-specific, so Kepware addresses will need editing for the RizzServer driver.
+- **Import CSV… / Export CSV…** (File menu or the tag grid) bring tags in and out in KEPServerEX's column layout: `Tag Name, Address, Data Type, Client Access`. Kepware type names (Short, Word, Long, DWord, LLong, QWord, Float, Double, Boolean, String) and `Read Only` / `Read/Write` are understood, comma, semicolon or tab delimiters are detected, and extra columns are ignored. Existing tags with the same name are updated; bad rows are skipped and listed. Addresses are driver-specific, so Kepware addresses will need editing for the ProtoServer driver.
 - **Right-click** works everywhere: Connectivity (New Channel…), a channel (New Device…, Disable/Enable, Duplicate, Delete), a device (New Tag, Import/Export CSV, Disable/Enable, Duplicate, Delete), OPC UA Server (Copy Endpoint URL, Start/Stop), Project (Save, Start/Stop, Expand/Collapse All), and every grid (channels, devices, tags, users, live values, event log). Menus act on the item under the pointer; editing items are greyed out while the runtime is running.
 - **Rename** a channel or device with **F2**, Edit ▸ Rename…, or right-click ▸ Rename…. Names must be unique among their siblings and cannot contain a period; renaming changes the OPC UA NodeIds (`Channel.Device.Tag`), so it is locked while the runtime runs.
 - Add channels and tags in the project tree, then press **Start Runtime**. Configuration is locked while the runtime is running.
