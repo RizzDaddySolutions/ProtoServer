@@ -124,6 +124,8 @@ public static class Commissioning
         void Check()
         {
             if (state == ConnectionState.Connected && config.Tags.All(t => results.ContainsKey(t))) done.TrySetResult();
+            // A refused or failed connection is the answer; don't wait out the timeout while the driver retries.
+            else if (state == ConnectionState.Faulted && results.Count == 0) done.TrySetResult();
         }
         driver.TagUpdated += (tag, value, quality) => { lock (results) { if (finished) return; results[tag] = (value, quality); Check(); } };
         driver.StateChanged += (s, m) => { lock (results) { if (finished) return; state = s; if (m is not null) stateMessage = m; Check(); } };

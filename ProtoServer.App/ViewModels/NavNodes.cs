@@ -326,6 +326,7 @@ public sealed partial class ChannelNode : NavNode
         _toggleEntry = Item(ToggleHeader, () => Config.Enabled = !Config.Enabled, () => Editable);
         yield return _toggleEntry;
         yield return Item("Duplicate Channel", () => Host?.DuplicateChannel(this), () => Editable);
+        yield return ItemAsync("Test Connection", () => TestConnectionCommand.ExecuteAsync(null), CanTestConnection);
         if (Config.DriverType == DriverType.OpcUa)
         {
             yield return Sep();
@@ -441,6 +442,65 @@ public sealed partial class ChannelNode : NavNode
             StateText = !Config.Enabled ? "Disabled" : state?.ToString() ?? "Stopped";
             StateBrush = BrushFor(state, Config.Enabled);
         });
+    }
+
+    // ---- Test Connection: connects with the channel's settings as shown (saved or not) ----
+    [ObservableProperty] private string _testText = "";
+    [ObservableProperty] private bool _testPassed;
+    [ObservableProperty] private bool _testFailed;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(TestConnectionCommand))] private bool _isTesting;
+
+    private bool CanTestConnection() => !IsTesting;
+
+    /// <summary>
+    /// Connects once with the channel's communication settings, through each enabled device's address settings
+    /// (a Modbus unit id, say) but without reading tags. A channel without devices is tested with default device settings.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanTestConnection))]
+    private async Task TestConnectionAsync()
+    {
+        IsTesting = true;
+        TestPassed = TestFailed = false;
+        TestText = "Connecting…";
+        var lines = new List<string>();
+        var allOk = true;
+        try
+        {
+            var devices = Config.Devices.Where(d => d.Enabled).ToList();
+            if (devices.Count == 0)
+            {
+                var r = await App.Backend.TestChannelAsync(Config, null);
+                allOk = r.Connected;
+                lines.Add(Line(r, null));
+            }
+            else
+            {
+                foreach (var device in devices)
+                {
+                    TestText = devices.Count == 1 ? "Connecting…" : $"Connecting to {device.Name}…";
+                    var probe = ConfigStore.Clone(device);
+                    probe.Tags.Clear();
+                    var r = await App.Backend.TestChannelAsync(Config, probe);
+                    allOk &= r.Connected;
+                    lines.Add(Line(r, device.Name));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            allOk = false;
+            lines.Add("✘ " + (ex is ProtoServer.Core.Api.ServiceApiException api ? api.FullMessage : ex.Message));
+        }
+        finally
+        {
+            TestText = string.Join("\n", lines);
+            TestPassed = allOk;
+            TestFailed = !allOk;
+            IsTesting = false;
+        }
+
+        static string Line(DeviceTest r, string? device) =>
+            (r.Connected ? "✔ " : "✘ ") + (device is null ? "" : device + ": ") + r.Message + (r.ElapsedMs > 0 ? $" ({r.ElapsedMs} ms)" : "");
     }
 
     /// <summary>Opens the New Device wizard for this channel.</summary>
