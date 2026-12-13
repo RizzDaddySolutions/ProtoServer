@@ -46,6 +46,15 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <Border Classes="section"><TextBlock Text="Connection test" /></Border>
+        <Grid ColumnDefinitions="*,Auto" Margin="8,6">
+          <TextBlock Text="{Binding TestText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                     Classes.test-passed="{Binding TestPassed}" Classes.test-failed="{Binding TestFailed}" />
+          <Button Grid.Column="1" VerticalAlignment="Top" Content="Test Connection" MinWidth="120"
+                  Command="{Binding TestConnectionCommand}"
+                  ToolTip.Tip="Connect with these settings (saved or not) through each enabled device, without reading tags" />
+        </Grid>
       </StackPanel>
     </ScrollViewer>
 

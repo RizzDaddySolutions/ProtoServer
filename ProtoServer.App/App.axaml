@@ -26,6 +26,8 @@
           <SolidColorBrush x:Key="CheckBoxBoxBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="CheckBoxBoxBorderBrush" Color="#7A8794" />
           <SolidColorBrush x:Key="CheckBoxBoxHoverBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="SuccessBrush" Color="#107C10" />
+          <SolidColorBrush x:Key="FailureBrush" Color="#C42B1C" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -48,6 +50,8 @@
           <SolidColorBrush x:Key="CheckBoxBoxBrush" Color="#1F1F1F" />
           <SolidColorBrush x:Key="CheckBoxBoxBorderBrush" Color="#8A939B" />
           <SolidColorBrush x:Key="CheckBoxBoxHoverBorderBrush" Color="#60CDFF" />
+          <SolidColorBrush x:Key="SuccessBrush" Color="#6CCB5F" />
+          <SolidColorBrush x:Key="FailureBrush" Color="#FF99A4" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
@@ -257,6 +261,13 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="MinHeight" Value="22" />
       <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <!-- Connection test results: green when it worked, red when it didn't -->
+    <Style Selector="TextBlock.test-passed">
+      <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style Selector="TextBlock.test-failed">
+      <Setter Property="Foreground" Value="{DynamicResource FailureBrush}" />
     </Style>
   </Application.Styles>
 </Application>
