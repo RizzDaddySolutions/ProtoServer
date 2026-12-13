@@ -8,18 +8,18 @@ The service has two kinds of configuration:
 - **The service settings** (`service.json`): where the REST API listens, its keys and its certificate. They are
   edited in the file, with environment variables, and with the `keys` command.
 
-Both live in the service's **data folder**, `RIZZSERVER_DATA_DIR`:
+Both live in the service's **data folder**, `PROTOSERVER_DATA_DIR`:
 
 | Installation | Data folder |
 |---|---|
-| Windows service (`install-windows-service.ps1`) | `C:\ProgramData\RizzServer` |
-| Linux systemd service | `/var/lib/rizzserver` |
-| macOS launchd daemon | `/usr/local/var/rizzserver` |
-| Docker | `/data` in the container (volume `rizzserver-data`) |
-| Run by hand without `RIZZSERVER_DATA_DIR` | the user's application-data folder (see [Ports, paths and files](ports-and-paths.md)) |
+| Windows service (`install-windows-service.ps1`) | `C:\ProgramData\ProtoServer` |
+| Linux systemd service | `/var/lib/protoserver` |
+| macOS launchd daemon | `/usr/local/var/protoserver` |
+| Docker | `/data` in the container (volume `protoserver-data`) |
+| Run by hand without `PROTOSERVER_DATA_DIR` | the user's application-data folder (see [Ports, paths and files](ports-and-paths.md)) |
 
 > [!IMPORTANT]
-> Every command-line tool works on the folder in `RIZZSERVER_DATA_DIR`. Set it to the service's folder (and run as the
+> Every command-line tool works on the folder in `PROTOSERVER_DATA_DIR`. Set it to the service's folder (and run as the
 > service's account on Linux) when you manage a service, as in the examples of this chapter.
 
 ## service.json
@@ -50,8 +50,8 @@ Created on the first run. A typical file:
 | `AllowInsecureRemote` | `false` | Allow plain HTTP on a non-loopback address. Only for a TLS-terminating reverse proxy on another host. |
 | `MaxFailedAuth` | `10` | Wrong keys from one address before it is blocked for five minutes. |
 
-Restart the service after editing the file (`sudo systemctl restart rizzserver`, `Restart-Service RizzServer`,
-`sudo launchctl kickstart -k system/com.rizzdaddysolutions.rizzserver`, `docker restart rizzserver`).
+Restart the service after editing the file (`sudo systemctl restart protoserver`, `Restart-Service ProtoServer`,
+`sudo launchctl kickstart -k system/com.rizzdaddysolutions.protoserver`, `docker restart protoserver`).
 
 ### Environment variables
 
@@ -59,11 +59,11 @@ Environment variables override the file, which suits containers and systemd drop
 
 | Variable | Overrides | Example |
 |---|---|---|
-| `RIZZSERVER_DATA_DIR` | the data folder | `/var/lib/rizzserver` |
-| `RIZZSERVER_API_URLS` | `Urls` (separate several with `;`) | `https://0.0.0.0:5080` |
-| `RIZZSERVER_API_KEY` | adds an admin key that is never written to disk | `$(openssl rand -base64 32)` |
-| `RIZZSERVER_AUTOSTART` | `AutoStart` | `false` |
-| `RIZZSERVER_SECRET_KEY` | the key that encrypts passwords in `config.json` (base64, 32 bytes) | from a secrets manager |
+| `PROTOSERVER_DATA_DIR` | the data folder | `/var/lib/protoserver` |
+| `PROTOSERVER_API_URLS` | `Urls` (separate several with `;`) | `https://0.0.0.0:5080` |
+| `PROTOSERVER_API_KEY` | adds an admin key that is never written to disk | `$(openssl rand -base64 32)` |
+| `PROTOSERVER_AUTOSTART` | `AutoStart` | `false` |
+| `PROTOSERVER_SECRET_KEY` | the key that encrypts passwords in `config.json` (base64, 32 bytes) | from a secrets manager |
 
 The full list is in [Command line and environment](command-line-and-environment.md).
 
@@ -84,20 +84,20 @@ The desktop app needs an **Admin** key to edit a project and an Operator key to 
 
 ```bash
 # Linux (as the service account)
-sudo -u rizzserver env RIZZSERVER_DATA_DIR=/var/lib/rizzserver /opt/rizzserver/rizzserver-service keys list
-sudo -u rizzserver env RIZZSERVER_DATA_DIR=/var/lib/rizzserver /opt/rizzserver/rizzserver-service keys create engineering Admin
-sudo -u rizzserver env RIZZSERVER_DATA_DIR=/var/lib/rizzserver /opt/rizzserver/rizzserver-service keys revoke default
-sudo systemctl restart rizzserver
+sudo -u protoserver env PROTOSERVER_DATA_DIR=/var/lib/protoserver /opt/protoserver/protoserver-service keys list
+sudo -u protoserver env PROTOSERVER_DATA_DIR=/var/lib/protoserver /opt/protoserver/protoserver-service keys create engineering Admin
+sudo -u protoserver env PROTOSERVER_DATA_DIR=/var/lib/protoserver /opt/protoserver/protoserver-service keys revoke default
+sudo systemctl restart protoserver
 ```
 
 ```powershell
 # Windows (PowerShell as Administrator)
-$env:RIZZSERVER_DATA_DIR = 'C:\ProgramData\RizzServer'
-$svc = 'C:\Program Files\RizzServer Service\rizzserver-service.exe'
+$env:PROTOSERVER_DATA_DIR = 'C:\ProgramData\ProtoServer'
+$svc = 'C:\Program Files\ProtoServer Service\protoserver-service.exe'
 & $svc keys list
 & $svc keys create engineering Admin
 & $svc keys revoke default
-Restart-Service RizzServer
+Restart-Service ProtoServer
 ```
 
 `keys create` prints the new key once. Keys changed from the command line take effect when the service restarts;
@@ -145,7 +145,7 @@ While this runs, the desktop app connects to `http://127.0.0.1:5080` and the tra
 
 ### B. Built-in HTTPS
 
-Set an `https://` address in `service.json` (or `RIZZSERVER_API_URLS`) and restart:
+Set an `https://` address in `service.json` (or `PROTOSERVER_API_URLS`) and restart:
 
 ```json
 "Urls": [ "https://0.0.0.0:5080" ]
@@ -161,8 +161,8 @@ To use a certificate from your company's certificate authority instead, export i
 place it in the data folder, and name it:
 
 ```json
-"CertificatePath": "/var/lib/rizzserver/gateway01.pfx",
-"CertificatePassword": "${env:RIZZ_CERT_PASSWORD}"
+"CertificatePath": "/var/lib/protoserver/gateway01.pfx",
+"CertificatePassword": "${env:PROTO_CERT_PASSWORD}"
 ```
 
 ### C. Reverse proxy
@@ -209,17 +209,17 @@ The OPC UA server is part of the project, so it is configured from the desktop a
 tree) or the API (`PUT /api/v1/server`):
 
 - **Port**: 4840 by default. Change it when another OPC UA server already uses 4840.
-- **Endpoint**: `opc.tcp://<host>:<port>/RizzServer`.
+- **Endpoint**: `opc.tcp://<host>:<port>/ProtoServer`.
 - **Security**: new projects accept unsecured connections, anonymous users and every client certificate, so that the
   first test works. Before production, run the security review and apply its fixes:
 
 ```bash
-rizz security-report        # what is exposed, with the fix for each item
-rizz harden                 # applies the OPC UA fixes; creates an admin user and prints its password once
+proto security-report        # what is exposed, with the fix for each item
+proto harden                 # applies the OPC UA fixes; creates an admin user and prints its password once
 ```
 
-(`rizz` is the alias from [Installing on Linux](linux.md#3-create-the-first-api-key); on other systems run
-`rizzserver-service` with `RIZZSERVER_DATA_DIR` set.)
+(`proto` is the alias from [Installing on Linux](linux.md#3-create-the-first-api-key); on other systems run
+`protoserver-service` with `PROTOSERVER_DATA_DIR` set.)
 
 ## Running from a project file
 
@@ -227,24 +227,24 @@ For configuration as code, the service can run a project straight from a JSON or
 the file at startup, reloads it when it changes, and refuses edits through the API:
 
 ```bash
-rizzserver-service export project.yaml          # from an existing project; secrets become ${env:NAME} references
-rizzserver-service validate project.yaml
-rizzserver-service --config /etc/rizzserver/project.yaml
+protoserver-service export project.yaml          # from an existing project; secrets become ${env:NAME} references
+protoserver-service validate project.yaml
+protoserver-service --config /etc/protoserver/project.yaml
 ```
 
-For a systemd service, change `ExecStart` with `sudo systemctl edit rizzserver`:
+For a systemd service, change `ExecStart` with `sudo systemctl edit protoserver`:
 
 ```ini
 [Service]
 ExecStart=
-ExecStart=/opt/rizzserver/rizzserver-service --config /etc/rizzserver/project.yaml
-Environment=RIZZ_BROKER_PASSWORD=...
+ExecStart=/opt/protoserver/protoserver-service --config /etc/protoserver/project.yaml
+Environment=PROTO_BROKER_PASSWORD=...
 ```
 
 ## Keeping secrets safe
 
 - Driver, output and peer passwords in `config.json` are encrypted (AES-256-GCM) with the key in `secret.key` in the
-  data folder, or in `RIZZSERVER_SECRET_KEY`. **Back up `secret.key` with the project**: without it the passwords
+  data folder, or in `PROTOSERVER_SECRET_KEY`. **Back up `secret.key` with the project**: without it the passwords
   cannot be read.
 - `service.json`, `secret.key` and the certificate are readable only by the service's account on Linux and macOS.
 - API keys are stored only as hashes. A lost key is replaced, never recovered.

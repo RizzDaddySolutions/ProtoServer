@@ -1,0 +1,28 @@
+# Linux (systemd) unit for the headless ProtoServer.
+#
+#   sudo useradd --system --home /var/lib/protoserver --create-home --shell /usr/sbin/nologin protoserver
+#   sudo usermod -aG dialout protoserver                      # serial ports (Debian/Ubuntu); "uucp" on Arch/Fedora
+#   sudo mkdir -p /opt/protoserver && sudo tar -xzf ProtoServer.Service-<version>-linux-x64.tar.gz -C /opt/protoserver
+#   sudo cp deploy/protoserver.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now protoserver
+#   sudo -u protoserver PROTOSERVER_DATA_DIR=/var/lib/protoserver /opt/protoserver/protoserver-service keys create admin Admin
+
+[Unit]
+Description=ProtoServer OPC UA gateway
+After=network.target
+
+[Service]
+Type=notify
+User=protoserver
+WorkingDirectory=/opt/protoserver
+ExecStart=/opt/protoserver/protoserver-service
+Environment=PROTOSERVER_DATA_DIR=/var/lib/protoserver
+Restart=on-failure
+RestartSec=5
+# Hardening that doesn't get in the way of serial ports or sockets
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/protoserver
+
+[Install]
+WantedBy=multi-user.target

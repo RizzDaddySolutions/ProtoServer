@@ -2,17 +2,17 @@
 
 ## The service does not start
 
-Read the error first: `journalctl -u rizzserver -n 50` (Linux), `/usr/local/var/log/rizzserver.log` (macOS),
-`docker logs rizzserver` (Docker), or run the program in a console with the service's data folder (Windows, or any
+Read the error first: `journalctl -u protoserver -n 50` (Linux), `/usr/local/var/log/protoserver.log` (macOS),
+`docker logs protoserver` (Docker), or run the program in a console with the service's data folder (Windows, or any
 platform).
 
 | Message | Cause | Fix |
 |---|---|---|
 | *The API would listen on a non-loopback address over plain HTTP …* | `Urls` has `http://0.0.0.0` or a network address | Use `https://…`, keep `http://127.0.0.1` behind an SSH tunnel or a local reverse proxy, or set `AllowInsecureRemote` for a remote proxy ([Exposing the API](service-configuration.md#exposing-the-api-on-the-network)) |
-| *The API has no key but is configured to listen on a non-loopback address* | All keys were revoked | `keys create admin Admin`, or set `RIZZSERVER_API_KEY` |
+| *The API has no key but is configured to listen on a non-loopback address* | All keys were revoked | `keys create admin Admin`, or set `PROTOSERVER_API_KEY` |
 | *Address already in use* (5080) | Another program, or a second copy of the service | Stop the other program, or change `Urls` |
 | OPC UA *address already in use* (4840) | The desktop app's runtime, another OPC UA server | Stop it, or change the project's OPC UA port |
-| *Permission denied* on the data folder | The data folder belongs to another account | `sudo chown -R rizzserver:rizzserver /var/lib/rizzserver` |
+| *Permission denied* on the data folder | The data folder belongs to another account | `sudo chown -R protoserver:protoserver /var/lib/protoserver` |
 | *Couldn't find a valid ICU package* | ICU missing on Linux | Install `libicu` ([Linux](linux.md#install-the-operating-system-libraries)) |
 | Killed at once on macOS (`zsh: killed`) | Unsigned program on Apple silicon | `codesign --force --sign - <program>` ([macOS](macos.md#before-you-start-unsigned-programs)) |
 | *cannot be opened because the developer cannot be verified* | Gatekeeper quarantine | `xattr -dr com.apple.quarantine <folder>` |
@@ -22,9 +22,9 @@ platform).
 Keys are stored as hashes, so a lost key cannot be shown. Create a new one and revoke the old:
 
 ```bash
-rizz keys create admin2 Admin        # rizz = the alias from the Linux chapter
-rizz keys revoke default
-sudo systemctl restart rizzserver
+proto keys create admin2 Admin        # proto = the alias from the Linux chapter
+proto keys revoke default
+sudo systemctl restart protoserver
 ```
 
 If the first start failed (for example because of a wrong `Urls` value), the first key was created but never
@@ -61,7 +61,7 @@ defaults and save again.
 
 - Check the port from the client (`Test-NetConnection <server> -Port 4840`, `nc -vz <server> 4840`) and the firewall
   rules of the installation chapter.
-- Use the endpoint `opc.tcp://<server>:<port>/RizzServer` with the host name or IP address the client can reach.
+- Use the endpoint `opc.tcp://<server>:<port>/ProtoServer` with the host name or IP address the client can reach.
 - After `harden`, unsecured connections and anonymous access are off: choose *Sign & Encrypt*, log in with a user, and
   trust the client's certificate on the server (it lands in `pki/rejected`; move it to `pki/trusted`).
 

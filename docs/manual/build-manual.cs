@@ -1,12 +1,12 @@
 #!/usr/bin/env dotnet
 #:package Markdig@1.6.0
 #:property PublishAot=false
-// Builds the RizzServer manuals (docs/manual) into one self-contained HTML file per book and, with --pdf, a PDF laid out
+// Builds the ProtoServer manuals (docs/manual) into one self-contained HTML file per book and, with --pdf, a PDF laid out
 // by Chrome/Chromium/Edge with the vendored Paged.js (cover, contents with page numbers, running headers). The look is
 // the RizzDaddy Solutions manual style shared with RizzSCADA.
 //
 //   dotnet run docs/manual/build-manual.cs                 # HTML only, into artifacts/manual/
-//   dotnet run docs/manual/build-manual.cs -- --pdf        # HTML and PDF (RIZZ_CHROME chooses the browser)
+//   dotnet run docs/manual/build-manual.cs -- --pdf        # HTML and PDF (PROTO_CHROME chooses the browser)
 //   dotnet run docs/manual/build-manual.cs -- --pdf --publish   # also copy the PDF to docs/
 //
 // The build fails on a link to a chapter that is not in the book, a #heading a chapter does not have, or a missing picture.
@@ -251,7 +251,7 @@ foreach (var bookNode in conf["books"]!.AsArray())
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{Esc(fullTitle)} · {Esc(version)}</title>
 <meta name="description" content="{Esc((string?)book["subtitle"] ?? "")}">
-<meta name="generator" content="RizzServer manuals {Esc(version)}">
+<meta name="generator" content="ProtoServer manuals {Esc(version)}">
 <link rel="icon" href="{icon}" type="image/svg+xml">
 <style>{css}</style>
 {extraHead}
@@ -289,7 +289,7 @@ foreach (var bookNode in conf["books"]!.AsArray())
         .Replace("{{pageSize}}", (string?)conf["pageSize"] ?? "Letter").Replace("{{bookTitle}}", fullTitle.Replace("\"", "\\\""));
     var paged = File.ReadAllText(Path.Combine(here, "vendor", "paged.polyfill.min.js"));
     var print = Shell($"<body class=\"print\">{cover}{legal}{tocHtml}<main class=\"book\">{body}</main></body>",
-        $"<style>{printCss}</style><script>window.PagedConfig={{auto:true,after:function(){{window.__rizzPagedDone=true}}}};</script><script>{paged}</script>");
+        $"<style>{printCss}</style><script>window.PagedConfig={{auto:true,after:function(){{window.__protoPagedDone=true}}}};</script><script>{paged}</script>");
     var printFile = Path.Combine(outDir, $".{bookId}.print.html");
     File.WriteAllText(printFile, print);
     var pdfFile = Path.Combine(outDir, pdfName);
@@ -322,7 +322,7 @@ static class Pdf
 {
     static string? FindChrome()
     {
-        var candidates = new List<string?> { Environment.GetEnvironmentVariable("RIZZ_CHROME"), Environment.GetEnvironmentVariable("CHROME_PATH") };
+        var candidates = new List<string?> { Environment.GetEnvironmentVariable("PROTO_CHROME"), Environment.GetEnvironmentVariable("CHROME_PATH") };
         if (Directory.Exists("/opt/pw-browsers"))
             candidates.AddRange(Directory.GetDirectories("/opt/pw-browsers", "chromium-*").Select(d => Path.Combine(d, "chrome-linux64", "chrome")));
         candidates.AddRange([
@@ -337,8 +337,8 @@ static class Pdf
 
     public static async Task PrintAsync(string htmlFile, string pdfFile)
     {
-        var chrome = FindChrome() ?? throw new InvalidOperationException("No Chrome, Chromium or Edge found (set RIZZ_CHROME to its path).");
-        var profile = Directory.CreateTempSubdirectory("rizz-manual-").FullName;
+        var chrome = FindChrome() ?? throw new InvalidOperationException("No Chrome, Chromium or Edge found (set PROTO_CHROME to its path).");
+        var profile = Directory.CreateTempSubdirectory("protoserver-manual-").FullName;
         var psi = new ProcessStartInfo(chrome) { RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in new[] { "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
                      "--remote-debugging-port=0", $"--user-data-dir={profile}", "about:blank" }) psi.ArgumentList.Add(a);
@@ -386,7 +386,7 @@ static class Pdf
             var layoutDeadline = DateTime.UtcNow.AddMinutes(5);
             while (true)
             {
-                var r = await Send("Runtime.evaluate", new { expression = "window.__rizzPagedDone === true", returnByValue = true }, session);
+                var r = await Send("Runtime.evaluate", new { expression = "window.__protoPagedDone === true", returnByValue = true }, session);
                 if (r.GetProperty("result").TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.True) break;
                 if (DateTime.UtcNow > layoutDeadline) throw new TimeoutException("Page layout did not finish.");
                 await Task.Delay(500);

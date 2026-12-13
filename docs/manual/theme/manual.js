@@ -1,4 +1,4 @@
-// RizzServer manuals (HTML): the Print button, and the chapter being read highlighted in the side menu.
+// ProtoServer manuals (HTML): the Print button, and the chapter being read highlighted in the side menu.
 (function () {
   var print = document.querySelector('.print-btn');
   if (print) print.addEventListener('click', function () { window.print(); });

@@ -1,4 +1,4 @@
-# RizzServer manuals
+# ProtoServer manuals
 
 The *Installation and Configuration Manual* is written in Markdown, one file per chapter in `content/`, and built into a
 self-contained HTML file and a PDF in the RizzDaddy Solutions manual style (the same layout as the RizzSCADA manuals:
@@ -6,8 +6,8 @@ cover, edition page, contents with page numbers, parts, numbered chapters and se
 
 ```bash
 dotnet run docs/manual/build-manual.cs                         # HTML into artifacts/manual/
-dotnet run docs/manual/build-manual.cs -- --pdf                # HTML and PDF (needs Chrome, Chromium or Edge; RIZZ_CHROME picks one)
-dotnet run docs/manual/build-manual.cs -- --pdf --publish      # also refresh docs/RizzServer-Installation-and-Configuration-Manual.pdf
+dotnet run docs/manual/build-manual.cs -- --pdf                # HTML and PDF (needs Chrome, Chromium or Edge; PROTO_CHROME picks one)
+dotnet run docs/manual/build-manual.cs -- --pdf --publish      # also refresh docs/ProtoServer-Installation-and-Configuration-Manual.pdf
 ```
 
 The builder is a .NET 10 file-based C# program (Markdig for Markdown, the Chrome DevTools protocol and the vendored

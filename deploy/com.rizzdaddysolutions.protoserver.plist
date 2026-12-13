@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  macOS launchd daemon for the headless ProtoServer (see docs/manual/content/macos.md).
+
+    sudo mkdir -p /usr/local/protoserver /usr/local/var/protoserver /usr/local/var/log
+    sudo tar -xzf ProtoServer.Service-<version>-osx-arm64.tar.gz -C /usr/local/protoserver
+    sudo chown -R "$(whoami)" /usr/local/var/protoserver
+    sudo cp deploy/com.rizzdaddysolutions.protoserver.plist /Library/LaunchDaemons/
+    sudo sed -i '' "s/PROTOSERVER_USER/$(whoami)/" /Library/LaunchDaemons/com.rizzdaddysolutions.protoserver.plist
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.rizzdaddysolutions.protoserver.plist
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.rizzdaddysolutions.protoserver</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/protoserver/protoserver-service</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/usr/local/protoserver</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PROTOSERVER_DATA_DIR</key>
+    <string>/usr/local/var/protoserver</string>
+  </dict>
+  <!-- The account the service runs as (replaced by the sed command above). It needs write access to the data folder. -->
+  <key>UserName</key>
+  <string>PROTOSERVER_USER</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <!-- Restart after a crash, not after a clean stop. -->
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>StandardOutPath</key>
+  <string>/usr/local/var/log/protoserver.log</string>
+  <key>StandardErrorPath</key>
+  <string>/usr/local/var/log/protoserver.log</string>
+</dict>
+</plist>

@@ -3,6 +3,6 @@
 .git/
 .vs/
 artifacts/
-RizzServer.App/
+ProtoServer.App/
 installer/
 *.md

@@ -1,19 +1,19 @@
 # About this manual
 
-This manual explains how to install, configure, verify and maintain RizzServer {{version}} on every platform it
+This manual explains how to install, configure, verify and maintain ProtoServer {{version}} on every platform it
 supports. It is written for system integrators and for the IT and OT administrators who look after the computers it
 runs on. What each driver does, how tags are addressed and how to build a project are covered in the
 [README](../../../README.md).
 
 ## What you will install
 
-RizzServer is an OPC UA server that collects data from other protocols (Modbus TCP and RTU, RS-232, MQTT, OPC DA and
+ProtoServer is an OPC UA server that collects data from other protocols (Modbus TCP and RTU, RS-232, MQTT, OPC DA and
 OPC UA) and serves it as OPC UA nodes. It comes as two programs that share the same runtime and the same project file:
 
 | Program | What it is | Typical use |
 |---|---|---|
-| **RizzServer** (desktop app) | The Avalonia user interface with the runtime built in: project tree, editors, tag grid, Quick Client, Protocol Designer | Engineering workstations; small systems where the app itself serves OPC UA |
-| **rizzserver-service** (headless service) | The same runtime with no user interface, plus a REST API for configuration and monitoring | Servers, industrial PCs, Raspberry Pi, containers: anything that must run unattended and start on boot |
+| **ProtoServer** (desktop app) | The Avalonia user interface with the runtime built in: project tree, editors, tag grid, Quick Client, Protocol Designer | Engineering workstations; small systems where the app itself serves OPC UA |
+| **protoserver-service** (headless service) | The same runtime with no user interface, plus a REST API for configuration and monitoring | Servers, industrial PCs, Raspberry Pi, containers: anything that must run unattended and start on boot |
 
 The two work together: the desktop app can open the project of a headless service across the network
 (**File ▸ Connect to Service…**), edit it, and start or stop its runtime. The service keeps running when the app is
@@ -27,9 +27,9 @@ closed. See [Connecting the desktop app to a headless service](connecting-the-de
 
 | Package | Contents | For |
 |---|---|---|
-| `RizzServer-<version>-x64.msi` | Desktop app, Start menu shortcut, in-place upgrades | Windows 10, 11, Windows Server 2016 or newer |
-| `RizzServer-<version>-<rid>.zip` / `.tar.gz` | Desktop app, portable (extract and run) | Windows, Linux, macOS |
-| `RizzServer.Service-<version>-<rid>.zip` / `.tar.gz` | Headless service, portable | Windows, Linux, macOS (installed as a service with the steps in this manual) |
+| `ProtoServer-<version>-x64.msi` | Desktop app, Start menu shortcut, in-place upgrades | Windows 10, 11, Windows Server 2016 or newer |
+| `ProtoServer-<version>-<rid>.zip` / `.tar.gz` | Desktop app, portable (extract and run) | Windows, Linux, macOS |
+| `ProtoServer.Service-<version>-<rid>.zip` / `.tar.gz` | Headless service, portable | Windows, Linux, macOS (installed as a service with the steps in this manual) |
 | `Dockerfile`, `deploy/docker-compose.yml` | Headless service as a container image | Any Docker or Podman host |
 
 `<rid>` is the .NET runtime identifier of the target: `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` (Intel) or

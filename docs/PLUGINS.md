@@ -1,16 +1,16 @@
-# Writing a RizzServer driver plugin
+# Writing a ProtoServer driver plugin
 
-A plugin adds a driver (a protocol RizzServer doesn't speak yet) without touching the server. It shows up in the
+A plugin adds a driver (a protocol ProtoServer doesn't speak yet) without touching the server. It shows up in the
 driver list of a channel, with the settings you describe, and its tags are served over OPC UA like any other.
 
-`samples/RizzServer.Plugin.Simulator` is a complete, working example (about 100 lines).
+`samples/ProtoServer.Plugin.Simulator` is a complete, working example (about 100 lines).
 
 ## 1. Create the project
 
 ```powershell
 dotnet new classlib -n Acme.Weighbridge -f net10.0
 cd Acme.Weighbridge
-dotnet add package RizzServer.Sdk --version "1.*"
+dotnet add package ProtoServer.Sdk --version "1.*"
 ```
 
 Edit the `.csproj`:
@@ -20,18 +20,18 @@ Edit the `.csproj`:
   <EnableDynamicLoading>true</EnableDynamicLoading>   <!-- copies the plugin's own dependencies next to it -->
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="RizzServer.Sdk" Version="1.*" ExcludeAssets="runtime" />   <!-- the server supplies the SDK -->
+  <PackageReference Include="ProtoServer.Sdk" Version="1.*" ExcludeAssets="runtime" />   <!-- the server supplies the SDK -->
 </ItemGroup>
 ```
 
-(Until the package is published: `dotnet pack RizzServer.Sdk -c Release` in this repository and add the `.nupkg`
+(Until the package is published: `dotnet pack ProtoServer.Sdk -c Release` in this repository and add the `.nupkg`
 folder as a NuGet source, or use a `ProjectReference` like the sample does.)
 
 ## 2. Describe the driver and write it
 
 ```csharp
 using Microsoft.Extensions.Logging;
-using RizzServer.Sdk;
+using ProtoServer.Sdk;
 
 public sealed class WeighbridgePlugin : IDriverPlugin
 {
@@ -88,12 +88,12 @@ Copy the build output (`bin/Release/net10.0/*`) into one folder per plugin:
 | Where | Folder |
 |---|---|
 | next to the program | `plugins/Acme.Weighbridge/` |
-| the data folder | `%AppData%\RizzServer\plugins\Acme.Weighbridge\` (Linux/macOS: `~/.config/RizzServer/plugins/…`, or `$RIZZSERVER_DATA_DIR/plugins/…`) |
+| the data folder | `%AppData%\ProtoServer\plugins\Acme.Weighbridge\` (Linux/macOS: `~/.config/ProtoServer/plugins/…`, or `$PROTOSERVER_DATA_DIR/plugins/…`) |
 
 Restart the server or the app. Check what was found:
 
 ```powershell
-rizzserver-service plugins
+protoserver-service plugins
 curl -H "Authorization: Bearer $KEY" http://127.0.0.1:5080/api/v1/plugins
 ```
 
@@ -105,10 +105,10 @@ plugin is not installed and the channel cannot start.
 
 **A plugin is code running inside the server with all its rights.** Only install plugins you trust.
 
-- Every loaded assembly's SHA-256 is logged and listed by `rizzserver-service plugins` and `/api/v1/plugins`.
+- Every loaded assembly's SHA-256 is logged and listed by `protoserver-service plugins` and `/api/v1/plugins`.
 - To accept only specific builds, create `plugins/trusted.txt` with one SHA-256 per line (`#` starts a comment). Anything
   else is reported as *Rejected* and not loaded.
-- `RIZZSERVER_PLUGINS=off` loads no plugins at all.
+- `PROTOSERVER_PLUGINS=off` loads no plugins at all.
 
 ## Compatibility
 

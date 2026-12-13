@@ -1,4 +1,4 @@
-/* RizzServer manuals: page layout of the PDFs, laid out by Paged.js. {{pageSize}} and {{bookTitle}} are filled in
+/* ProtoServer manuals: page layout of the PDFs, laid out by Paged.js. {{pageSize}} and {{bookTitle}} are filled in
    by manuals.mjs. */
 @page {
   size: {{pageSize}};

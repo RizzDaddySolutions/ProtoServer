@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="ProtoServer.App/ProtoServer.App.csproj" />
+  <Project Path="ProtoServer.Core/ProtoServer.Core.csproj" />
+  <Project Path="ProtoServer.Drivers/ProtoServer.Drivers.csproj" />
+  <Project Path="ProtoServer.Sdk/ProtoServer.Sdk.csproj" />
+  <Project Path="ProtoServer.Server/ProtoServer.Server.csproj" />
+  <Project Path="ProtoServer.Service/ProtoServer.Service.csproj" />
+  <Folder Name="/samples/">
+    <Project Path="samples/ProtoServer.Plugin.Simulator/ProtoServer.Plugin.Simulator.csproj" />
+  </Folder>
+</Solution>
