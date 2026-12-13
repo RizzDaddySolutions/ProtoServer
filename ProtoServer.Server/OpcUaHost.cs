@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Logging;
 using Opc.Ua;
 using Opc.Ua.Configuration;
@@ -40,6 +41,17 @@ public sealed class OpcUaHost : IAsyncDisposable
         var pki = Path.Combine(ConfigStore.DataDirectory, "pki");
         EndpointUrl = $"opc.tcp://{host}:{s.Port}/ProtoServer";
 
+        // Keep the certificate the server already has (clients trust it). One made before the rename to ProtoServer
+        // has O=RizzServer and a RizzServer application URI: asking for O=ProtoServer would find it by name but not
+        // load its private key ("Cannot access private key"), and the server would not start.
+        var subjectName = $"CN={s.ApplicationName}, O=ProtoServer, DC={host}";
+        var applicationUri = $"urn:{host}:ProtoServer";
+        if (FindExistingCertificate(Path.Combine(pki, "own"), s.ApplicationName) is { } existing)
+        {
+            subjectName = existing.Subject;
+            applicationUri = existing.ApplicationUri ?? applicationUri;
+        }
+
         var userPolicies = new UserTokenPolicyCollection();
         if (s.AllowAnonymous) userPolicies.Add(new UserTokenPolicy(UserTokenType.Anonymous));
         if (s.Users.Count > 0) userPolicies.Add(new UserTokenPolicy(UserTokenType.UserName));
@@ -50,7 +62,7 @@ public sealed class OpcUaHost : IAsyncDisposable
         {
             ApplicationName = s.ApplicationName,
             ApplicationType = ApplicationType.Server,
-            ApplicationUri = $"urn:{host}:ProtoServer",
+            ApplicationUri = applicationUri,
             ProductUri = "urn:protoserver",
             SecurityConfiguration = new SecurityConfiguration
             {
@@ -58,7 +70,7 @@ public sealed class OpcUaHost : IAsyncDisposable
                 {
                     StoreType = "Directory",
                     StorePath = Path.Combine(pki, "own"),
-                    SubjectName = $"CN={s.ApplicationName}, O=ProtoServer, DC={host}",
+                    SubjectName = subjectName,
                 },
                 TrustedIssuerCertificates = new CertificateTrustList { StoreType = "Directory", StorePath = Path.Combine(pki, "issuer") },
                 TrustedPeerCertificates = new CertificateTrustList { StoreType = "Directory", StorePath = Path.Combine(pki, "trusted") },
@@ -98,6 +110,31 @@ public sealed class OpcUaHost : IAsyncDisposable
         _server = new ProtoStandardServer(_engine, s) { InitialServiceLevel = _serviceLevel };
         await _app.Start(_server);
         _log.LogInformation("OPC UA server listening on {Url}", EndpointUrl);
+    }
+
+    /// <summary>
+    /// The subject and application URI of a certificate in <paramref name="store"/> whose common name is
+    /// <paramref name="commonName"/> and that has its private key next to it; null when there is none.
+    /// </summary>
+    internal static (string Subject, string? ApplicationUri)? FindExistingCertificate(string store, string commonName)
+    {
+        var certs = Path.Combine(store, "certs");
+        if (!Directory.Exists(certs)) return null;
+        foreach (var file in Directory.EnumerateFiles(certs, "*.der").Order(StringComparer.Ordinal))
+        {
+            try
+            {
+                if (!File.Exists(Path.Combine(store, "private", Path.GetFileNameWithoutExtension(file) + ".pfx"))) continue;
+                using var cert = X509CertificateLoader.LoadCertificateFromFile(file);
+                if (cert.GetNameInfo(X509NameType.SimpleName, false) != commonName) continue;
+                return (cert.Subject, X509Utils.GetApplicationUrisFromCertificate(cert).FirstOrDefault());
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+            {
+                // unreadable or not a certificate: let the SDK deal with the store as before
+            }
+        }
+        return null;
     }
 
     public async Task StopAsync()
