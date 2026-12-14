@@ -1,6 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="ProtoServer.App.App">
+             x:Class="ProtoServer.App.App"
+             Name="ProtoServer">
   <!-- RequestedThemeVariant is set from the saved View ▸ Theme choice at startup (System / Light / Dark). -->
 
   <Application.Resources>

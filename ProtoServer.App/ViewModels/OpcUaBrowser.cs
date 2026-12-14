@@ -399,7 +399,7 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
             foreach (var leaf in nodes.Where(n => n.NodeClass == "Variable" && !n.HasChildren))
             {
                 var chain = Chain(leaf);
-                var name = string.Join("_", chain.Select(c => c.DisplayName).Append(leaf.DisplayName));
+                var name = string.Join(".", chain.Select(c => c.DisplayName).Append(leaf.DisplayName));
                 Pick(leaf, name, above.Concat(chain.Select(c => c.NodeId)).ToHashSet(StringComparer.Ordinal));
             }
             var added = Tags.Count - before;
@@ -516,7 +516,8 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
         AddTags(device, nodes.Select(n => (n, (string?)null)));
 
     /// <summary>
-    /// Turns browsed variables into tags: the given name (or the display name), made unique and without periods; address = NodeId.
+    /// Turns browsed variables into tags: the given name (or the display name), made unique; address = NodeId.
+    /// Folder levels are joined with periods (Folder.Sub.Variable), which tag names allow: only channel and device names are period-free.
     /// Nodes the device already has (same NodeId) are skipped.
     /// </summary>
     public static (int Added, int Skipped) AddTags(DeviceConfig device, IEnumerable<(OpcUaNode Node, string? Name)> nodes)
@@ -546,7 +547,7 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
 
     private static string TagName(string displayName)
     {
-        var name = new string(displayName.Trim().Select(c => c == '.' || char.IsControl(c) ? '_' : c).ToArray());
+        var name = new string(displayName.Trim().Where(c => !char.IsControl(c)).ToArray());
         return name.Length == 0 ? "Tag" : name;
     }
 

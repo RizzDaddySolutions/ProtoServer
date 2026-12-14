@@ -42,18 +42,28 @@ public static class ConfigDiff
         return [.. result.OrderBy(e => e.Path, StringComparer.Ordinal)];
     }
 
-    private static bool IsContainer(string path) => !path.Contains('.') || path.StartsWith("server.", StringComparison.Ordinal) is false && path.Count(c => c == '.') <= 2 && ContainerKind(path);
+    private static bool IsContainer(string path) => !path.Contains('.') || path.StartsWith("server.", StringComparison.Ordinal) is false &&
+        (path.StartsWith("tag ", StringComparison.Ordinal) || path.Count(c => c == '.') <= 2) && ContainerKind(path);
+
+    // Tag names may contain periods (Folder.Sub.Variable from an OPC UA browse), so "tag C.D.A.B" is told apart from
+    // the property line "tag C.D.A.Address" by its last segment, not by counting periods.
+    private static readonly HashSet<string> TagProperties =
+        JsonSerializer.SerializeToNode(new TagConfig(), new JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } })!
+            .AsObject().Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+
+    private static bool IsTagProperty(string path) => path.LastIndexOf('.') is var i and >= 0 && TagProperties.Contains(path[(i + 1)..]);
 
     private static bool ContainerKind(string path) =>
         path.StartsWith("channel ", StringComparison.Ordinal) && !path.Contains(".setting.") ||
         path.StartsWith("device ", StringComparison.Ordinal) && path.Count(c => c == '.') == 1 ||
-        path.StartsWith("tag ", StringComparison.Ordinal) && path.Count(c => c == '.') == 2 ||
+        path.StartsWith("tag ", StringComparison.Ordinal) && !IsTagProperty(path) ||
         path.StartsWith("template ", StringComparison.Ordinal) && !path.Contains(".setting.") && !path.Contains(".parameter.") ||
         path.StartsWith("output ", StringComparison.Ordinal) && !path.Contains(".setting.");
 
     private static bool Covers(string parent, string child)
     {
-        if (child.StartsWith(parent + ".", StringComparison.Ordinal)) return true;
+        if (child.StartsWith(parent + ".", StringComparison.Ordinal))
+            return !parent.StartsWith("tag ", StringComparison.Ordinal) || IsTagProperty(child) && child.LastIndexOf('.') == parent.Length;
         // Removing channel "C" also covers "device C.D…" and "tag C.D.T…".
         if (parent.StartsWith("channel ", StringComparison.Ordinal))
         {
