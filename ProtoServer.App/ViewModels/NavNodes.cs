@@ -525,6 +525,7 @@ public sealed partial class DeviceNode : NavNode
         device.PropertyChanged += OnConfigChanged;
         channel.PropertyChanged += OnChannelChanged;
         App.RuntimeSynced += RefreshState;
+        SelectedTags.CollectionChanged += (_, _) => RemoveTagCommand.NotifyCanExecuteChanged();
         RebuildSettings();
         RefreshState();
     }
@@ -704,13 +705,21 @@ public sealed partial class DeviceNode : NavNode
         SelectedTag = tag;
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelectedTag))]
-    private void RemoveTag()
+    /// <summary>All tags selected in the grid (Shift/Ctrl/Cmd-click), kept in sync by <see cref="SelectedItemsBehavior"/>.</summary>
+    public ObservableCollection<TagConfig> SelectedTags { get; } = new();
+
+    /// <summary>Deletes every selected tag; more than one asks once for confirmation.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedTags))]
+    private async Task RemoveTagAsync()
     {
-        if (SelectedTag is not null) Config.Tags.Remove(SelectedTag);
+        var doomed = TagSelection.Targets(SelectedTags, SelectedTag);
+        if (doomed.Count == 0) return;
+        if (doomed.Count > 1 && Host is not null && !await Host.ConfirmAsync($"Delete {doomed.Count} tags from '{Config.Name}'?")) return;
+        SelectedTag = TagSelection.Remove(Config.Tags, doomed);
     }
 
     private bool HasSelectedTag() => SelectedTag is not null;
+    private bool HasSelectedTags() => SelectedTag is not null || SelectedTags.Count > 0;
 
     /// <summary>Adds tags from a CSV file; tags with an existing name are updated in place.</summary>
     [RelayCommand]

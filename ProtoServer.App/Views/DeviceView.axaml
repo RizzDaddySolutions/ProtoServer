@@ -79,7 +79,7 @@
           <Button Classes="tool" Command="{Binding AddTagCommand}" ToolTip.Tip="New tag">
             <StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource PlusIcon}" /><TextBlock Text="New Tag" /></StackPanel>
           </Button>
-          <Button Classes="tool" Command="{Binding RemoveTagCommand}" ToolTip.Tip="Delete selected tag">
+          <Button Classes="tool" Command="{Binding RemoveTagCommand}" ToolTip.Tip="Delete the selected tags (Shift- or Ctrl/Cmd-click to select several)">
             <StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource CrossIcon}" /><TextBlock Text="Delete" /></StackPanel>
           </Button>
         </StackPanel>
@@ -87,12 +87,17 @@
     </Border>
 
     <DataGrid Grid.Row="3" ItemsSource="{Binding Config.Tags}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
+              SelectionMode="Extended" local:SelectedItemsBehavior.SelectedItems="{Binding SelectedTags}"
               AutoGenerateColumns="False" HeadersVisibility="Column" BorderThickness="0"
               local:ContextMenuBehavior.SelectOnRightClick="True">
+      <DataGrid.KeyBindings>
+        <KeyBinding Gesture="Delete" Command="{Binding RemoveTagCommand}" />
+        <KeyBinding Gesture="Meta+Back" Command="{Binding RemoveTagCommand}" />
+      </DataGrid.KeyBindings>
       <DataGrid.ContextMenu>
         <ContextMenu>
           <MenuItem Header="New Tag" Command="{Binding AddTagCommand}" />
-          <MenuItem Header="Delete Tag" Command="{Binding RemoveTagCommand}" />
+          <MenuItem Header="Delete Selected Tags" Command="{Binding RemoveTagCommand}" InputGesture="Delete" />
           <MenuItem Header="Copy Address" Command="{Binding CopyAddressCommand}" />
           <MenuItem Header="-" />
           <MenuItem Header="Import from CSV…" Command="{Binding ImportTagsCommand}" />
