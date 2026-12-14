@@ -47,9 +47,10 @@ public static class ConfigDiff
 
     // Tag names may contain periods (Folder.Sub.Variable from an OPC UA browse), so "tag C.D.A.B" is told apart from
     // the property line "tag C.D.A.Address" by its last segment, not by counting periods.
+    // Reflection, not a serialized default TagConfig: null optional fields (Units, Scale, …) are left out of the JSON.
     private static readonly HashSet<string> TagProperties =
-        JsonSerializer.SerializeToNode(new TagConfig(), new JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } })!
-            .AsObject().Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        typeof(TagConfig).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+            .Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
 
     private static bool IsTagProperty(string path) => path.LastIndexOf('.') is var i and >= 0 && TagProperties.Contains(path[(i + 1)..]);
 

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
@@ -14,7 +15,11 @@ public partial class App : Application
         {
             ThemeService.Apply(UiSettings.Load().Theme);
             AppState.Instance.Initialize();
-            desktop.MainWindow = new Views.MainWindow { DataContext = new ViewModels.MainViewModel() };
+            var vm = new ViewModels.MainViewModel();
+            desktop.MainWindow = new Views.MainWindow { DataContext = vm };
+            // macOS application menu: without this it offers "About Avalonia" instead of our About window.
+            var about = new NativeMenuItem("About ProtoServer") { Command = vm.AboutCommand };
+            NativeMenu.SetMenu(this, new NativeMenu { Items = { about } });
             desktop.Exit += (_, _) => AppState.Instance.Shutdown();
         }
         base.OnFrameworkInitializationCompleted();
