@@ -8,7 +8,8 @@ namespace ProtoServer.App;
 
 /// <summary>
 /// Right-click selects the row/node under the pointer before the context menu opens, so the menu's
-/// commands act on what was clicked (list controls normally only select on a left click).
+/// commands act on what was clicked (list controls normally only select on a left click). Right-clicking a
+/// row that is already part of a grid's multi-selection keeps the whole selection.
 /// </summary>
 public static class ContextMenuBehavior
 {
@@ -35,7 +36,8 @@ public static class ContextMenuBehavior
         switch (sender)
         {
             case DataGrid grid when source?.FindAncestorOfType<DataGridRow>(includeSelf: true) is { DataContext: { } item }:
-                grid.SelectedItem = item;
+                // Keep a multi-selection when the click lands on one of its rows, so "Delete" acts on all of them.
+                if (!grid.SelectedItems.Contains(item)) grid.SelectedItem = item;
                 break;
             case TreeView tree when source?.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { DataContext: { } node }:
                 tree.SelectedItem = node;

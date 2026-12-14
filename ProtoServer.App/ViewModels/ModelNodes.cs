@@ -246,6 +246,7 @@ public sealed partial class TemplateNode : NavNode
     {
         Config = config;
         config.PropertyChanged += OnConfigChanged;
+        SelectedTags.CollectionChanged += (_, _) => RemoveTagCommand.NotifyCanExecuteChanged();
         _parametersText = string.Join("\n", config.Parameters.Select(p => $"{p.Key}={p.Value}"));
         _settingsText = string.Join("\n", config.Settings.Select(p => $"{p.Key}={p.Value}"));
         _selectedDriver = DriverCatalog.Find(config.DriverType, config.PluginId) ?? DriverCatalog.Available[0];
@@ -327,14 +328,21 @@ public sealed partial class TemplateNode : NavNode
         Validate();
     }
 
+    /// <summary>All tags selected in the grid (Shift/Ctrl/Cmd-click), kept in sync by <see cref="SelectedItemsBehavior"/>.</summary>
+    public ObservableCollection<TagConfig> SelectedTags { get; } = new();
+
+    /// <summary>Deletes every selected tag; more than one asks once for confirmation.</summary>
     [RelayCommand(CanExecute = nameof(HasTag))]
-    private void RemoveTag()
+    private async Task RemoveTagAsync()
     {
-        if (SelectedTag is not null) Config.Tags.Remove(SelectedTag);
+        var doomed = TagSelection.Targets(SelectedTags, SelectedTag);
+        if (doomed.Count == 0) return;
+        if (doomed.Count > 1 && Host is not null && !await Host.ConfirmAsync($"Delete {doomed.Count} tags from template '{Config.Name}'?")) return;
+        SelectedTag = TagSelection.Remove(Config.Tags, doomed);
         Validate();
     }
 
-    private bool HasTag() => SelectedTag is not null;
+    private bool HasTag() => SelectedTag is not null || SelectedTags.Count > 0;
 
     protected override IEnumerable<MenuEntry> CreateMenu()
     {

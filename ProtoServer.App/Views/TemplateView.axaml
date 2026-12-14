@@ -53,13 +53,18 @@
                    Foreground="{DynamicResource MutedBrush}" FontWeight="Normal" VerticalAlignment="Center" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
           <Button Classes="tool" Command="{Binding AddTagCommand}"><StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource PlusIcon}" /><TextBlock Text="New Tag" /></StackPanel></Button>
-          <Button Classes="tool" Command="{Binding RemoveTagCommand}"><StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource CrossIcon}" /><TextBlock Text="Delete" /></StackPanel></Button>
+          <Button Classes="tool" Command="{Binding RemoveTagCommand}" ToolTip.Tip="Delete the selected tags (Shift- or Ctrl/Cmd-click to select several)"><StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource CrossIcon}" /><TextBlock Text="Delete" /></StackPanel></Button>
         </StackPanel>
       </Grid>
     </Border>
 
     <DataGrid Grid.Row="3" ItemsSource="{Binding Config.Tags}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
+              SelectionMode="Extended" local:SelectedItemsBehavior.SelectedItems="{Binding SelectedTags}"
               AutoGenerateColumns="False" HeadersVisibility="Column" BorderThickness="0">
+      <DataGrid.KeyBindings>
+        <KeyBinding Gesture="Delete" Command="{Binding RemoveTagCommand}" />
+        <KeyBinding Gesture="Meta+Back" Command="{Binding RemoveTagCommand}" />
+      </DataGrid.KeyBindings>
       <DataGrid.Columns>
         <DataGridTextColumn Header="Tag name" Binding="{Binding Name}" Width="150" />
         <DataGridTextColumn Header="Address" Binding="{Binding Address}" Width="*" MinWidth="150" />
