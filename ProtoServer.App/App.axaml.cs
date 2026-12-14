@@ -7,7 +7,15 @@ namespace ProtoServer.App;
 
 public partial class App : Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    // macOS application menu: without this it offers "About Avalonia" instead of our About window. It has to be set
+    // in Initialize: by OnFrameworkInitializationCompleted Avalonia has already built the default menu.
+    private readonly NativeMenuItem _about = new("About ProtoServer");
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        NativeMenu.SetMenu(this, new NativeMenu { Items = { _about } });
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -17,9 +25,7 @@ public partial class App : Application
             AppState.Instance.Initialize();
             var vm = new ViewModels.MainViewModel();
             desktop.MainWindow = new Views.MainWindow { DataContext = vm };
-            // macOS application menu: without this it offers "About Avalonia" instead of our About window.
-            var about = new NativeMenuItem("About ProtoServer") { Command = vm.AboutCommand };
-            NativeMenu.SetMenu(this, new NativeMenu { Items = { about } });
+            _about.Command = vm.AboutCommand;
             desktop.Exit += (_, _) => AppState.Instance.Shutdown();
         }
         base.OnFrameworkInitializationCompleted();
