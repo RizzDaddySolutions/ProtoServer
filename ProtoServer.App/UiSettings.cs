@@ -15,6 +15,13 @@ public sealed class WindowPlacement
     public bool Maximized { get; set; }
 }
 
+/// <summary>A headless service in the Connect to Service list: its address (as <see cref="ApiKeyStore.AccountFor"/> writes it) and when it was last used.</summary>
+public sealed class SavedService
+{
+    public string Address { get; set; } = "";
+    public DateTime LastUsedUtc { get; set; }
+}
+
 /// <summary>
 /// Per-user UI preferences (theme, window size/position, pane sizes). Stored beside the project
 /// file but separate from it, because they describe this machine's screen, not the project.
@@ -44,8 +51,18 @@ public sealed class UiSettings
     public double LogHeight { get; set; } = 190;
     public bool LogVisible { get; set; } = true;
 
-    /// <summary>Last service address typed in Connect to Service. API keys are never written here: they go to the OS secure store (ApiKeyStore).</summary>
-    public string LastServiceUrl { get; set; } = "";
+    /// <summary>
+    /// Before the saved-service list: the last address used in Connect to Service. Read once into <see cref="SavedServices"/>
+    /// and cleared, so an older ui-settings.json keeps its last service.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastServiceUrl { get; set; }
+
+    /// <summary>
+    /// Headless services this computer has connected to, shown in Connect to Service (most recent first). Addresses only:
+    /// API keys are never written here, they go to the OS secure store (ApiKeyStore).
+    /// </summary>
+    public List<SavedService> SavedServices { get; set; } = new();
 
     /// <summary>
     /// HTTPS certificates the user chose to trust in Connect to Service, by service address (see ApiKeyStore.AccountFor):
@@ -71,7 +88,38 @@ public sealed class UiSettings
         {
             Instance = new UiSettings(); // unreadable preferences must never stop the app starting
         }
+        Instance.MigrateLastServiceUrl();
         return Instance;
+    }
+
+    /// <summary>Saved services, most recently used first.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<SavedService> ServicesByRecent => SavedServices.OrderByDescending(s => s.LastUsedUtc).ToList();
+
+    public SavedService? FindService(string address) =>
+        SavedServices.FirstOrDefault(s => string.Equals(s.Address, address, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Adds the service to the list (or moves it to the top). Does not save.</summary>
+    public void RememberService(string address)
+    {
+        var saved = FindService(address);
+        if (saved is null) SavedServices.Add(saved = new SavedService { Address = address });
+        saved.LastUsedUtc = DateTime.UtcNow;
+    }
+
+    /// <summary>Removes the service from the list and stops trusting its certificate. Does not save; the key is removed by the caller.</summary>
+    public bool ForgetService(string address)
+    {
+        var removed = SavedServices.RemoveAll(s => string.Equals(s.Address, address, StringComparison.OrdinalIgnoreCase)) > 0;
+        return TrustedCertificates.Remove(address) | removed;
+    }
+
+    private void MigrateLastServiceUrl()
+    {
+        if (string.IsNullOrEmpty(LastServiceUrl)) return;
+        if (SavedServices.Count == 0 && Uri.TryCreate(LastServiceUrl, UriKind.Absolute, out var url))
+            SavedServices.Add(new SavedService { Address = ApiKeyStore.AccountFor(url), LastUsedUtc = DateTime.UtcNow });
+        LastServiceUrl = null;
     }
 
     public void Save()
