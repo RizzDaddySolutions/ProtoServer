@@ -9,11 +9,33 @@
     <TextBlock x:Name="IntroText" Classes="caption" TextWrapping="Wrap" Opacity="0.75"
                Text="Edit and run the project of a ProtoServer service (Windows service, Linux daemon or Docker container) from this window. Close this app any time; the service keeps running." />
 
-    <StackPanel Spacing="4">
+    <!-- Services connected to before, most recent first, then "New service…". A saved one connects with its saved key. -->
+    <StackPanel x:Name="SavedServicesPanel" Spacing="4" IsVisible="False">
+      <TextBlock Text="Service" />
+      <Grid ColumnDefinitions="*,Auto">
+        <ComboBox x:Name="ServerCombo" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="Services you've connected to before, most recent first" />
+        <Button x:Name="RemoveButton" Grid.Column="1" Content="Remove" Margin="8,0,0,0" Padding="10,3" FontSize="12"
+                VerticalAlignment="Stretch" VerticalContentAlignment="Center" Click="OnRemove"
+                ToolTip.Tip="Remove this service from the list (its saved API key and trusted certificate are forgotten too)" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel x:Name="AddressPanel" Spacing="4">
       <TextBlock Text="Service address" />
       <TextBox x:Name="UrlBox" PlaceholderText="http://192.168.1.20:5080" />
     </StackPanel>
-    <StackPanel Spacing="4">
+
+    <!-- A saved key is used without showing it; the key box only appears for a new service or when the key must change. -->
+    <Grid x:Name="SavedKeyPanel" ColumnDefinitions="*,Auto,Auto" IsVisible="False">
+      <TextBlock x:Name="SavedKeyText" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <Button x:Name="ChangeKeyButton" Grid.Column="1" Content="Use another key" Margin="8,0,0,0" Padding="10,3"
+              FontSize="12" Click="OnChangeKey" />
+      <Button x:Name="ForgetKeyButton" Grid.Column="2" Content="Forget key" Margin="6,0,0,0" Padding="10,3"
+              FontSize="12" Click="OnForget" />
+    </Grid>
+
+    <StackPanel x:Name="KeyPanel" Spacing="4">
       <TextBlock Text="API key" />
       <TextBox x:Name="KeyBox" PasswordChar="●"
                PlaceholderText="printed once when the service first starts (or: protoserver-service keys create)" />
