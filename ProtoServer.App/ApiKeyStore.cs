@@ -28,6 +28,7 @@ public static class ApiKeyStore
     {
         try
         {
+            if (OperatingSystem.IsBrowser()) return WebHost.Storage is { } storage ? new BrowserStorage(storage) : null;
             if (OperatingSystem.IsWindows()) return new WindowsCredentialManager();
             if (OperatingSystem.IsMacOS()) return new MacKeychain();
             if (OperatingSystem.IsLinux()) return LibSecret.TryCreate();
@@ -96,6 +97,25 @@ public static class ApiKeyStore
         }
         catch (Exception ex) when (ex is SecretStoreException or DllNotFoundException or EntryPointNotFoundException) { }
         return legacy;
+    }
+}
+
+/// <summary>
+/// In a browser: the key is kept in the page's localStorage, readable by the ProtoServer page of that service address only
+/// (the browser keeps each origin's storage separate). Only when the user ticks Remember.
+/// </summary>
+internal sealed class BrowserStorage(IBrowserStorage storage) : ISecretBackend
+{
+    public string Name => "this browser";
+    private static string Key(string service, string account) => $"{service}.api-key:{account}";
+    public string? Get(string service, string account) => storage.Get(Key(service, account));
+    public void Set(string service, string account, string secret) => storage.Set(Key(service, account), secret);
+
+    public bool Delete(string service, string account)
+    {
+        var had = storage.Get(Key(service, account)) is not null;
+        storage.Set(Key(service, account), null);
+        return had;
     }
 }
 

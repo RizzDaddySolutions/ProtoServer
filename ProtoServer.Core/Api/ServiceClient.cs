@@ -126,6 +126,8 @@ public sealed class ServiceClient : IDisposable
     public async IAsyncEnumerable<TagBody> StreamTagsAsync(bool snapshot, [EnumeratorCancellation] CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/stream" + (snapshot ? "?snapshot=true" : ""));
+        // In a browser, fetch() buffers the whole response unless streaming is asked for; elsewhere the option is ignored.
+        request.Options.Set(new HttpRequestOptionsKey<bool>("WebAssemblyEnableStreamingResponse"), true);
         using var response = await SendRaw(_stream, request, HttpCompletionOption.ResponseHeadersRead, ct);
         await EnsureSuccess(response);
 

@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<dlg:DialogContent xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="ProtoServer.App.Views.OpcUaCertificatesWindow"
-        Icon="/Assets/icon.ico"
-        Title="OPC UA Client Certificates" Width="760" Height="440" MinWidth="560" MinHeight="300"
-        CanResize="True" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+        Title="OPC UA Client Certificates" DialogWidth="760" DialogHeight="440" DialogMinWidth="560" DialogMinHeight="300"
+        CanResize="True"
+        xmlns:dlg="using:ProtoServer.App.Views">
   <DockPanel>
     <Border DockPanel.Dock="Top" Classes="section" Padding="16,10">
       <Grid ColumnDefinitions="*,Auto">
@@ -37,4 +37,4 @@
       </DataGrid.Columns>
     </DataGrid>
   </DockPanel>
-</Window>
+</dlg:DialogContent>

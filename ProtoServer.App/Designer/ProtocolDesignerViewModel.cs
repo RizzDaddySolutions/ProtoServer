@@ -218,12 +218,11 @@ public sealed partial class ProtocolDesignerViewModel : ObservableObject
     private async Task OpenFileAsync()
     {
         if (FileService.PickOpen is not { } pick) return;
-        var path = await pick("Open a capture (raw bytes or hex text)");
-        if (path is null) return;
         try
         {
-            if (!CaptureFile.TryLoad(await File.ReadAllBytesAsync(path), out var bytes)) { SourceStatus = "The file is empty."; return; }
-            LoadBytes(bytes, Path.GetFileName(path));
+            if (await pick("Open a capture (raw bytes or hex text)") is not { } file) return;
+            if (!CaptureFile.TryLoad(file.Content, out var bytes)) { SourceStatus = "The file is empty."; return; }
+            LoadBytes(bytes, Path.GetFileName(file.Name));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { SourceStatus = "Could not read the file: " + ex.Message; }
     }
@@ -241,13 +240,12 @@ public sealed partial class ProtocolDesignerViewModel : ObservableObject
     private async Task SaveCaptureAsync()
     {
         if (FileService.PickSave is not { } pick || RawBytes().Length == 0) return;
-        var path = await pick("Save the capture as hex text", "capture.hex");
-        if (path is null) return;
         try
         {
-            await File.WriteAllTextAsync(path, string.Join(Environment.NewLine,
-                RawBytes().Chunk(16).Select(c => string.Join(' ', c.Select(b => b.ToString("X2"))))));
-            SourceStatus = "Saved " + Path.GetFileName(path);
+            if (await pick("Save the capture as hex text", "capture.hex") is not { } target) return;
+            await target.WriteAsync(System.Text.Encoding.UTF8.GetBytes(string.Join(Environment.NewLine,
+                RawBytes().Chunk(16).Select(c => string.Join(' ', c.Select(b => b.ToString("X2")))))));
+            SourceStatus = "Saved " + Path.GetFileName(target.Name);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { SourceStatus = "Could not save: " + ex.Message; }
     }

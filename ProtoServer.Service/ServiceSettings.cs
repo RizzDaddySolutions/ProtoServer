@@ -47,6 +47,12 @@ public sealed class ServiceSettings
     /// <summary>Allow plain http:// on a non-loopback address. Off by default: the key would travel in clear text.</summary>
     public bool AllowInsecureRemote { get; set; }
 
+    /// <summary>
+    /// Serve the web interface (the desktop UI in a browser) at the service's address. The page itself is public; it signs
+    /// in with an API key like any other client. Off = the address answers with the API only.
+    /// </summary>
+    public bool WebUi { get; set; } = true;
+
     /// <summary>Wrong keys from one address before it is blocked for five minutes.</summary>
     public int MaxFailedAuth { get; set; } = 10;
 

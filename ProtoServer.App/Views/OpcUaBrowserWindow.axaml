@@ -1,15 +1,15 @@
-<Window xmlns="https://github.com/avaloniaui"
+<dlg:DialogContent xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ProtoServer.App.ViewModels"
         xmlns:local="using:ProtoServer.App"
         x:Class="ProtoServer.App.Views.OpcUaBrowserWindow"
-        Icon="/Assets/icon.ico"
-        Title="{Binding Title}" Width="980" Height="640" MinWidth="680" MinHeight="420"
-        CanResize="True" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+        Title="{Binding Title}" DialogWidth="980" DialogHeight="640" DialogMinWidth="680" DialogMinHeight="420"
+        CanResize="True"
+        xmlns:dlg="using:ProtoServer.App.Views">
 
-  <Window.KeyBindings>
+  <dlg:DialogContent.KeyBindings>
     <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-  </Window.KeyBindings>
+  </dlg:DialogContent.KeyBindings>
 
   <DockPanel>
     <!-- Header: where we are browsing -->
@@ -166,4 +166,4 @@
       </Grid>
     </Grid>
   </DockPanel>
-</Window>
+</dlg:DialogContent>

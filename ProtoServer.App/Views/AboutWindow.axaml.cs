@@ -7,7 +7,7 @@ namespace ProtoServer.App.Views;
 
 public sealed record ComponentInfo(string Name, string Version);
 
-public partial class AboutWindow : Window
+public partial class AboutWindow : DialogContent
 {
     public AboutWindow()
     {

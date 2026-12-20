@@ -20,7 +20,7 @@ These apply to every RizzDaddySolutions project; the user should not have to res
 | Size/position persistence | `WindowPlacementService.cs` (attach to every resizable window) + pane sizes in `Views/MainWindow.axaml.cs`; stored in `ui-settings.json` next to the project file |
 | About window | `Views/AboutWindow.axaml(.cs)`, icon in `Assets/` |
 
-When adding a window: call `WindowPlacementService.Attach(window, "<unique key>")`. When adding colours: add a Light and a Dark value
+When adding a window: make it a `DialogContent` (sizes as `DialogWidth`/`DialogHeight`/`DialogMin*`) and set `PlacementKey = "<unique key>"` so its size is remembered; show it with `DialogHost.ShowDialogAsync`/`Show`. Only `MainWindow` is a real `Window` (it hosts `MainView`) and calls `WindowPlacementService.Attach` itself. When adding colours: add a Light and a Dark value
 to the theme dictionaries in `App.axaml` instead of hard-coding hex values in views.
 
 ## Testing rule
@@ -38,6 +38,7 @@ Service tests: start the real `protoserver-service` process with `PROTOSERVER_DA
 - `ProtoServer.Core` – models, `GatewayEngine`, driver catalog, CSV import
 - `ProtoServer.Drivers` – protocol drivers (Modbus, RS-232 variants, MQTT, OPC DA, OPC UA client)
 - `ProtoServer.Server` – OPC UA server (OPC Foundation stack pinned to 1.5.378.x) and `GatewayRuntime` (config + engine + OPC UA host, shared by the UI and the service)
+- `ProtoServer.Web` – `ProtoServer.App` compiled for the browser (WebAssembly, `Avalonia.Browser`); the service serves its published `wwwroot` (`Service/WebUi.cs`). It always uses `RemoteBackend` against the page's origin (`WebHost`). Needs the `wasm-tools` workload. Keep the web UI identical to the desktop: **no web-only views**. Anything a view shows as a window must be a `DialogContent` opened through `DialogHost` (a `Window` on the desktop, an in-page window in the browser; `new Window(...)` throws in a browser), and files go through `FileService` (picked file contents, never paths). Browser-only differences live behind `WebHost`/`AppState.IsWeb`.
 - `ProtoServer.App` – Avalonia UI. It talks to the project through `Backends/IGatewayBackend`: `LocalBackend` (in-process runtime) or `RemoteBackend` (a headless service via `Core/Api/ServiceClient`, with a local copy of the project, polling + SSE). Don't reach for the engine directly from views/view models; go through `AppState` (`App.WriteAsync`, `App.SaveAsync`, `Backend`). `Core/Api` holds the API models shared with the service.
 - `ProtoServer.Service` – headless host: REST API (`/api/v1`, minimal APIs), API-key auth, Windows/systemd service support. New configuration or runtime features should be reachable through the API too, and validated by `Core/ConfigValidator`.
 - `installer/` – `build.ps1` (Windows MSI), `publish-portable.ps1` (win/linux/osx archives)

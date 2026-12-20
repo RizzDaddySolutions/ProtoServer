@@ -146,7 +146,7 @@ public abstract partial class NavNode : ObservableObject
 public sealed class ProjectNode : NavNode
 {
     public ProjectNode() : base("Project", Res("ProjectIcon")) { }
-    public string ProjectPath => App.IsRemote ? App.Backend.Description : ConfigStore.ConfigPath;
+    public string ProjectPath => App.IsRemote || App.IsWeb ? App.Backend.Description : ConfigStore.ConfigPath;
     public int DeviceCount => App.Config.Channels.Sum(c => c.Devices.Count);
     public int TagCount => App.Config.Channels.Sum(c => c.Devices.Sum(d => d.Tags.Count));
 
@@ -726,23 +726,24 @@ public sealed partial class DeviceNode : NavNode
     private async Task ImportTagsAsync()
     {
         if (FileService.PickOpen is null || FileService.Message is null) return;
-        var path = await FileService.PickOpen("Import tags from CSV");
-        if (path is null) return;
-
-        string text;
-        try { text = await File.ReadAllTextAsync(path); }
+        OpenedFile? file;
+        try { file = await FileService.PickOpen("Import tags from CSV"); }
         catch (Exception ex)
         {
             await FileService.Message("Import tags", $"Could not read the file:\n{ex.Message}");
             return;
         }
+        if (file is null) return;
+        // As File.ReadAllText reads it: UTF-8 unless a byte-order mark says otherwise.
+        using var reader = new StreamReader(new MemoryStream(file.Content), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var text = await reader.ReadToEndAsync();
 
         var result = TagCsv.Parse(text);
         var (added, updated) = TagCsv.ApplyTo(Config, result.Tags);
 
         var summary = $"{added} tag(s) added, {updated} updated";
         if (result.Errors.Count > 0) summary += $", {result.Errors.Count} row(s) skipped";
-        summary += $" — {Path.GetFileName(path)}";
+        summary += $" — {Path.GetFileName(file.Name)}";
         App.LogInfo($"[{ChannelName}.{Config.Name}] {summary}");
         foreach (var e in result.Errors) App.LogWarning($"[{ChannelName}.{Config.Name}] CSV import: {e}");
 
@@ -759,14 +760,14 @@ public sealed partial class DeviceNode : NavNode
     private async Task ExportTagsAsync()
     {
         if (FileService.PickSave is null || FileService.Message is null) return;
-        var path = await FileService.PickSave("Export tags to CSV", $"{ChannelName}.{Config.Name}-tags.csv");
-        if (path is null) return;
-
         try
         {
+            var target = await FileService.PickSave("Export tags to CSV", $"{ChannelName}.{Config.Name}-tags.csv");
+            if (target is null) return;
             // UTF-8 with BOM so Excel opens non-ASCII names correctly.
-            await File.WriteAllTextAsync(path, TagCsv.Format(Config.Tags), new System.Text.UTF8Encoding(true));
-            App.LogInfo($"[{ChannelName}.{Config.Name}] Exported {Config.Tags.Count} tag(s) to {path}");
+            var encoding = new System.Text.UTF8Encoding(true);
+            await target.WriteAsync([.. encoding.GetPreamble(), .. encoding.GetBytes(TagCsv.Format(Config.Tags))]);
+            App.LogInfo($"[{ChannelName}.{Config.Name}] Exported {Config.Tags.Count} tag(s) to {target.Name}");
         }
         catch (Exception ex)
         {

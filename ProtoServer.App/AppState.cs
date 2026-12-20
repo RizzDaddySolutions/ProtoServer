@@ -17,7 +17,8 @@ public sealed partial class AppState : ObservableObject
 
     private ILoggerFactory _loggers = null!;
     private ILogger _log = null!;
-    private LocalBackend _local = null!;
+    /// <summary>The backend used when not connected to a service: the local project, or (in a browser) nothing yet.</summary>
+    private IGatewayBackend _home = null!;
     private DispatcherTimer? _dirtyTimer;
 
     public LogService Logs { get; } = new();
@@ -27,6 +28,9 @@ public sealed partial class AppState : ObservableObject
     public GatewayConfig Config => Backend.Config;
     public RemoteBackend? Remote => Backend as RemoteBackend;
     public bool IsRemote => Backend.IsRemote;
+
+    /// <summary>Running in a browser page served by the service (ProtoServer.Web) rather than as a desktop app.</summary>
+    public bool IsWeb { get; private set; }
 
     /// <summary>Connections and tags of the running engine, rebuilt on every start/stop (UI thread).</summary>
     public ObservableCollection<ConnectionRuntime> RunningConnections { get; } = new();
@@ -56,26 +60,54 @@ public sealed partial class AppState : ObservableObject
     public bool IsEditable => !IsRunning;
     public string RuntimeText => IsRunning ? "Runtime: Running" : "Runtime: Stopped";
 
-    public string ConnectionText => !IsRemote ? "Local project"
+    public string ConnectionText => !IsRemote ? (IsWeb ? "Not connected" : "Local project")
         : Remote is { IsConnected: false } ? $"Remote: {Backend.Description} (not reachable)"
         : $"Remote: {Backend.Description}";
 
     public string WindowTitle => IsRemote ? $"ProtoServer — {Backend.Description} (remote)" : "ProtoServer — OPC UA Gateway";
 
-    public void Initialize()
+    /// <summary>
+    /// Browser start: there is no local project or runtime. The page signs in to the service it came from
+    /// (<see cref="WebHost.Origin"/>); until then an empty project is shown.
+    /// </summary>
+    public void InitializeWeb()
+    {
+        IsWeb = true;
+        CreateLoggers();
+        _home = new OfflineBackend();
+        Attach(_home);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WindowTitle)) WebHost.SetTitle?.Invoke(WindowTitle);
+        };
+        WebHost.SetTitle?.Invoke(WindowTitle);
+        StartDirtyTimer();
+    }
+
+    private void CreateLoggers()
     {
         _loggers = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Information).AddProvider(Logs));
         _log = _loggers.CreateLogger("ProtoServer");
+    }
 
-        var runtime = new GatewayRuntime(ConfigStore.Load(), _loggers);
-        _local = new LocalBackend(runtime);
-        Attach(_local);
-        _log.LogInformation("Loaded {Channels} channel(s), {Devices} device(s) from {Path}",
-            Config.Channels.Count, Config.Channels.Sum(c => c.Devices.Count), ConfigStore.ConfigPath);
-
+    private void StartDirtyTimer()
+    {
         _dirtyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
         _dirtyTimer.Tick += (_, _) => IsDirty = Remote?.IsDirty ?? false;
         _dirtyTimer.Start();
+    }
+
+    public void Initialize()
+    {
+        CreateLoggers();
+
+        var runtime = new GatewayRuntime(ConfigStore.Load(), _loggers);
+        _home = new LocalBackend(runtime);
+        Attach(_home);
+        _log.LogInformation("Loaded {Channels} channel(s), {Devices} device(s) from {Path}",
+            Config.Channels.Count, Config.Channels.Sum(c => c.Devices.Count), ConfigStore.ConfigPath);
+
+        StartDirtyTimer();
     }
 
     // ---- backend plumbing ----
@@ -137,10 +169,10 @@ public sealed partial class AppState : ObservableObject
     public async Task ConnectRemoteAsync(Uri url, string apiKey, string? pinnedCertificate = null)
     {
         if (IsRemote) throw new InvalidOperationException("Already connected to a service.");
-        if (_local.IsRunning) throw new InvalidOperationException("Stop the local runtime before connecting to a service.");
+        if (_home.IsRunning) throw new InvalidOperationException("Stop the local runtime before connecting to a service.");
 
         var remote = await RemoteBackend.ConnectAsync(url, apiKey, pinnedCertificate, AddRemoteLog);
-        Detach(_local);
+        Detach(_home);
         Attach(remote);
         ConfigReplaced?.Invoke();
         _log.LogInformation("Connected to {Service}: {Channels} channel(s), service is {State}",
@@ -153,7 +185,7 @@ public sealed partial class AppState : ObservableObject
         if (Backend is not RemoteBackend remote) return;
         Detach(remote);
         remote.Dispose();
-        Attach(_local);
+        Attach(_home);
         IsDirty = false;
         ConfigReplaced?.Invoke();
         _log.LogInformation("Disconnected from {Service}", remote.Description);
@@ -177,7 +209,7 @@ public sealed partial class AppState : ObservableObject
     /// </summary>
     public void Save()
     {
-        if (IsRemote) return;
+        if (IsRemote || IsWeb) return;
         try { ConfigStore.Save(Config); _log.LogInformation("Project saved to {Path}", ConfigStore.ConfigPath); }
         catch (Exception ex) { _log.LogError(ex, "Could not save project"); }
     }
@@ -188,7 +220,7 @@ public sealed partial class AppState : ObservableObject
         var error = await Backend.SaveAsync();
         if (error is null)
         {
-            _log.LogInformation(IsRemote ? "Project saved to {Where}" : "Project saved to {Where}", IsRemote ? Backend.Description : ConfigStore.ConfigPath);
+            _log.LogInformation("Project saved to {Where}", IsRemote ? Backend.Description : ConfigStore.ConfigPath);
             if (IsRemote) IsDirty = false;
             return true;
         }
@@ -267,7 +299,7 @@ public sealed partial class AppState : ObservableObject
         }
 
         Save();
-        try { _local.StopAsync().Wait(TimeSpan.FromSeconds(5)); } catch { /* exiting */ }
+        try { _home.StopAsync().Wait(TimeSpan.FromSeconds(5)); } catch { /* exiting */ }
     }
 }
 

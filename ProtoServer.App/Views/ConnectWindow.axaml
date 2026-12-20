@@ -1,12 +1,12 @@
-<Window xmlns="https://github.com/avaloniaui"
+<dlg:DialogContent xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="ProtoServer.App.Views.ConnectWindow"
-        Icon="/Assets/icon.ico"
-        Title="Connect to Service" Width="520" SizeToContent="Height"
-        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Title="Connect to Service" DialogWidth="520" SizeToContent="Height"
+        CanResize="False"
+        xmlns:dlg="using:ProtoServer.App.Views">
   <StackPanel Margin="24,20" Spacing="12">
     <TextBlock Text="Connect to a headless ProtoServer" Classes="pageTitle" FontSize="16" />
-    <TextBlock Classes="caption" TextWrapping="Wrap" Opacity="0.75"
+    <TextBlock x:Name="IntroText" Classes="caption" TextWrapping="Wrap" Opacity="0.75"
                Text="Edit and run the project of a ProtoServer service (Windows service, Linux daemon or Docker container) from this window. Close this app any time; the service keeps running." />
 
     <StackPanel Spacing="4">
@@ -41,4 +41,4 @@
               HorizontalContentAlignment="Center" Click="OnCancel" />
     </StackPanel>
   </StackPanel>
-</Window>
+</dlg:DialogContent>

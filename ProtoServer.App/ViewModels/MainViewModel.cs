@@ -180,6 +180,29 @@ public sealed partial class MainViewModel : ObservableObject, INavHost
     {
         if (!await ConfirmDiscardAsync("Disconnect from the service")) return;
         App.DisconnectRemote();
+        if (App.IsWeb && ShowConnect is not null) await ShowConnect();   // a browser page has no local project to fall back to
+    }
+
+    /// <summary>
+    /// Browser start: signs in to the service the page came from with the key remembered in this browser, if there is one
+    /// and the service still accepts it; otherwise shows Connect to Service.
+    /// </summary>
+    public async Task SignInAsync()
+    {
+        if (App.IsRemote || WebHost.Origin is not { } origin) return;
+        if (ApiKeyStore.Get(origin) is { } saved)
+        {
+            try
+            {
+                await App.ConnectRemoteAsync(origin, saved);
+                return;
+            }
+            catch (Exception ex) when (ex is ProtoServer.Core.Api.ServiceApiException or InvalidOperationException)
+            {
+                App.LogWarning("Could not sign in with the saved key: " + ex.Message);
+            }
+        }
+        if (ShowConnect is not null) await ShowConnect();
     }
 
     [RelayCommand(CanExecute = nameof(IsRemoteNow))]
@@ -428,4 +451,7 @@ public sealed partial class MainViewModel : ObservableObject, INavHost
 
     [RelayCommand]
     private void ExitApp() => Exit?.Invoke();
+
+    /// <summary>File ▸ Exit: a desktop app closes; a browser tab is closed by the browser.</summary>
+    public bool CanExit => !App.IsWeb;
 }

@@ -9,7 +9,7 @@ namespace ProtoServer.App.Views;
 /// system's secure store (see <see cref="ApiKeyStore"/>) under the service address, and filled in from there next time.
 /// Typing a key replaces the saved one; <b>Forget saved key</b> or clearing <b>Remember</b> removes it.
 /// </summary>
-public partial class ConnectWindow : Window
+public partial class ConnectWindow : DialogContent
 {
     private const string DefaultUrl = "http://127.0.0.1:5080";
 
@@ -23,7 +23,15 @@ public partial class ConnectWindow : Window
         InitializeComponent();
         UrlBox.Text = UiSettings.Instance.LastServiceUrl is { Length: > 0 } last ? last : DefaultUrl;
 
-        if (ApiKeyStore.IsAvailable)
+        if (WebHost.Origin is { } origin)
+        {
+            // In a browser the page can only talk to the service it came from: the address is fixed, only the key is asked.
+            UrlBox.Text = origin.GetLeftPart(UriPartial.Authority);
+            UrlBox.IsReadOnly = true;
+            IntroText.Text = "Sign in to edit and run the project of this ProtoServer service. Close this page any time; the service keeps running.";
+            RememberBox.Content = "Remember the key in this browser";
+        }
+        else if (ApiKeyStore.IsAvailable)
         {
             RememberBox.Content = $"Remember the key on this computer (in {ApiKeyStore.StoreName})";
         }
@@ -43,7 +51,7 @@ public partial class ConnectWindow : Window
         {
             await LookUpSavedKeyAsync();
             if (_savedKey is not null) ConnectButton.Focus();
-            else (UrlBox.Text is { Length: > 0 } && UrlBox.Text != DefaultUrl ? KeyBox : UrlBox).Focus();
+            else (WebHost.Origin is not null || UrlBox.Text is { Length: > 0 } && UrlBox.Text != DefaultUrl ? KeyBox : UrlBox).Focus();
         };
     }
 
@@ -101,8 +109,11 @@ public partial class ConnectWindow : Window
                 return;
             }
 
-            UiSettings.Instance.LastServiceUrl = url.ToString().TrimEnd('/');
-            UiSettings.Instance.Save();
+            if (WebHost.Origin is null)
+            {
+                UiSettings.Instance.LastServiceUrl = url.ToString().TrimEnd('/');
+                UiSettings.Instance.Save();
+            }
             await RememberAsync(url, typed);
             Close(true);
         }
@@ -132,7 +143,7 @@ public partial class ConnectWindow : Window
         }
         catch (ServiceCertificateException ex)
         {
-            if (!await Dialogs.TrustCertificateAsync(this, url, ex))
+            if (!await Dialogs.TrustCertificateAsync(url, ex))
             {
                 Fail(ex.Changed
                     ? "The service's certificate has changed and was not trusted, so the app did not connect."

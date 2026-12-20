@@ -8,4 +8,5 @@
   <Folder Name="/samples/">
     <Project Path="samples/ProtoServer.Plugin.Simulator/ProtoServer.Plugin.Simulator.csproj" />
   </Folder>
+  <Project Path="ProtoServer.Web/ProtoServer.Web.csproj" />
 </Solution>

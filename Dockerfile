@@ -6,6 +6,8 @@
 #   docker exec protoserver ./protoserver-service keys create ops Operator   # more keys, with a role
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# The web interface (ProtoServer.Web, WebAssembly) needs the WebAssembly build tools.
+RUN dotnet workload install wasm-tools
 WORKDIR /src
 COPY Directory.Build.props ./
 COPY ProtoServer.Core/ ProtoServer.Core/
@@ -13,6 +15,8 @@ COPY ProtoServer.Sdk/ ProtoServer.Sdk/
 COPY ProtoServer.Drivers/ ProtoServer.Drivers/
 COPY ProtoServer.Server/ ProtoServer.Server/
 COPY ProtoServer.Service/ ProtoServer.Service/
+COPY ProtoServer.App/ ProtoServer.App/
+COPY ProtoServer.Web/ ProtoServer.Web/
 RUN dotnet publish ProtoServer.Service -c Release -o /app --no-self-contained
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
@@ -26,7 +30,7 @@ COPY --from=build /app .
 ENV PROTOSERVER_DATA_DIR=/data \
     PROTOSERVER_API_URLS=https://0.0.0.0:5080
 VOLUME /data
-# 5080 = REST API, 4840 = OPC UA (change the port under OPC UA Server settings to publish another one)
+# 5080 = REST API and web interface (https://<host>:5080/), 4840 = OPC UA (change the port under OPC UA Server settings to publish another one)
 EXPOSE 5080 4840
 
 # The API key is generated on first start. Set PROTOSERVER_API_KEY to choose your own.
