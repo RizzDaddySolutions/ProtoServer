@@ -30,7 +30,13 @@ public sealed class UiSettings
     public static UiSettings Instance { get; private set; } = new();
 
     /// <summary>Overridable for tests.</summary>
-    public static string FilePath { get; set; } = Path.Combine(ConfigStore.DataDirectory, "ui-settings.json");
+    public static string FilePath
+    {
+        get => _filePath ??= Path.Combine(ConfigStore.DataDirectory, "ui-settings.json");
+        set => _filePath = value;
+    }
+
+    private static string? _filePath;
 
     public ThemeMode Theme { get; set; } = ThemeMode.System;
     public Dictionary<string, WindowPlacement> Windows { get; set; } = new();
@@ -47,11 +53,18 @@ public sealed class UiSettings
     /// </summary>
     public Dictionary<string, string> TrustedCertificates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The localStorage key the preferences are kept under in a browser.</summary>
+    private const string BrowserKey = "ProtoServer.ui-settings";
+
     public static UiSettings Load()
     {
         try
         {
-            if (File.Exists(FilePath))
+            if (WebHost.Storage is { } storage)
+            {
+                if (storage.Get(BrowserKey) is { Length: > 0 } json) Instance = JsonSerializer.Deserialize<UiSettings>(json, Options) ?? new();
+            }
+            else if (File.Exists(FilePath))
                 Instance = JsonSerializer.Deserialize<UiSettings>(File.ReadAllText(FilePath), Options) ?? new();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -63,6 +76,11 @@ public sealed class UiSettings
 
     public void Save()
     {
+        if (WebHost.Storage is { } storage)
+        {
+            storage.Set(BrowserKey, JsonSerializer.Serialize(this, Options));
+            return;
+        }
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

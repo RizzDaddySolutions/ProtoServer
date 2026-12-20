@@ -91,7 +91,18 @@ audit.Write("service-start", "system", "service", ConfigStore.DataDirectory);
 app.UseMiddleware<ApiAuthMiddleware>();
 app.MapOpenApi();
 
-app.MapGet("/", () => Results.Ok(new { name = "ProtoServer", api = "/api/v1", openapi = "/openapi/v1.json", health = "/health" }));
+var webUi = WebUi.IsAvailable(settings);
+if (webUi)
+{
+    app.UseWebUi(WebUi.Root);
+    app.Logger.LogInformation("Web interface: open {Urls} in a browser", string.Join(", ", app.Urls.Count > 0 ? app.Urls : settings.Urls));
+}
+else if (settings.WebUi)
+    app.Logger.LogInformation("No web interface files in {Root}; the address answers with the API only", WebUi.Root);
+
+object Info() => new { name = "ProtoServer", api = "/api/v1", openapi = "/openapi/v1.json", health = "/health", web = webUi ? "/" : null };
+if (!webUi) app.MapGet("/", () => Results.Ok(Info()));
+app.MapGet("/api", () => Results.Ok(Info()));
 app.MapGet("/health", (GatewayRuntime rt) => Results.Ok(new { status = "ok", running = rt.IsRunning }));
 
 var api = app.MapGroup("/api/v1");

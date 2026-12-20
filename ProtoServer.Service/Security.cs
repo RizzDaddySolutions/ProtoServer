@@ -39,7 +39,8 @@ public sealed class ApiAuthMiddleware(RequestDelegate next, ServiceSettings sett
     public async Task InvokeAsync(HttpContext context)
     {
         var path = context.Request.Path;
-        if (path.StartsWithSegments("/health") || path.StartsWithSegments("/openapi") || path == "/")
+        // Only the API needs a key: /health, /openapi, the /api info document and the web interface's files are public.
+        if (!path.StartsWithSegments("/api") || path == "/api" || path == "/api/")
         {
             await next(context);
             return;

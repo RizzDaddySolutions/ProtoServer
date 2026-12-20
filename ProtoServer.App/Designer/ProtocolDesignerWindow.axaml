@@ -1,10 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<dlg:DialogContent xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="ProtoServer.App.Designer.ProtocolDesignerWindow"
-        Icon="/Assets/icon.ico"
         Title="Protocol Designer — binary serial protocols"
-        Width="1240" Height="780" MinWidth="980" MinHeight="600"
-        WindowStartupLocation="CenterOwner">
+        DialogWidth="1240" DialogHeight="780" DialogMinWidth="980" DialogMinHeight="600" CanResize="True"
+        xmlns:dlg="using:ProtoServer.App.Views">
 
   <DockPanel>
     <!-- Create bar -->
@@ -255,4 +254,4 @@
       </TabItem>
     </TabControl>
   </DockPanel>
-</Window>
+</dlg:DialogContent>

@@ -3,35 +3,35 @@ using ProtoServer.App.ViewModels;
 
 namespace ProtoServer.App.Views;
 
-public partial class OpcUaBrowserWindow : Window
+public partial class OpcUaBrowserWindow : DialogContent
 {
     public OpcUaBrowserWindow()
     {
         InitializeComponent();
-        WindowPlacementService.Attach(this, "OpcUaBrowser", restorePosition: false);
+        PlacementKey = "OpcUaBrowser";
     }
 
     public OpcUaBrowserWindow(OpcUaBrowserViewModel vm) : this()
     {
         DataContext = vm;
-        vm.Close = Close;
+        vm.Close = () => Close();
         Opened += async (_, _) => await vm.StartAsync();
     }
 
     /// <summary>Shows the browser modally; returns the number of tags added.</summary>
-    public static async Task<int> RunAsync(Window owner, OpcUaBrowserViewModel vm)
+    public static async Task<int> RunAsync(OpcUaBrowserViewModel vm)
     {
-        await new OpcUaBrowserWindow(vm).ShowDialog(owner);
+        await DialogHost.ShowDialogAsync(new OpcUaBrowserWindow(vm));
         return vm.Added;
     }
 }
 
-public partial class OpcUaCertificatesWindow : Window
+public partial class OpcUaCertificatesWindow : DialogContent
 {
     public OpcUaCertificatesWindow()
     {
         InitializeComponent();
-        WindowPlacementService.Attach(this, "OpcUaCertificates", restorePosition: false);
+        PlacementKey = "OpcUaCertificates";
         var vm = new OpcUaCertificatesViewModel();
         DataContext = vm;
         Opened += async (_, _) => await vm.RefreshAsync();

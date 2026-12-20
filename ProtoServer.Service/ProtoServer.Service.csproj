@@ -21,4 +21,35 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
   </ItemGroup>
 
+  <!--
+    The web interface: `dotnet publish` of the service also publishes ProtoServer.Web (the desktop UI for the browser)
+    and puts its wwwroot next to the service, which serves it. -p:IncludeWebUi=false leaves it out (API only).
+    For `dotnet run` during development, point PROTOSERVER_WEB_ROOT at a published wwwroot instead.
+  -->
+  <PropertyGroup>
+    <IncludeWebUi Condition="'$(IncludeWebUi)' == ''">true</IncludeWebUi>
+  </PropertyGroup>
+
+  <Target Name="PublishWebUi" AfterTargets="Publish" Condition="'$(IncludeWebUi)' == 'true'">
+    <PropertyGroup>
+      <_WebUiOut>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), $(BaseIntermediateOutputPath), 'web-ui', $(Configuration)))</_WebUiOut>
+      <_WebUiDotnet>$(DOTNET_HOST_PATH)</_WebUiDotnet>
+      <_WebUiDotnet Condition="'$(_WebUiDotnet)' == ''">dotnet</_WebUiDotnet>
+    </PropertyGroup>
+    <Message Importance="high" Text="Publishing the web interface (ProtoServer.Web)…" />
+    <RemoveDir Directories="$(_WebUiOut)" />
+    <!-- Needs the wasm-tools workload (dotnet workload install wasm-tools). Without it the service is published without the web interface. -->
+    <Exec Command="&quot;$(_WebUiDotnet)&quot; publish &quot;$(MSBuildProjectDirectory)/../ProtoServer.Web/ProtoServer.Web.csproj&quot; -c $(Configuration) -o &quot;$(_WebUiOut)&quot; -p:Version=$(Version) -nologo"
+          ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="_WebUiExit" />
+    </Exec>
+    <Warning Condition="'$(_WebUiExit)' != '0'"
+             Text="The web interface was not built, so this service answers with the REST API only. Install the WebAssembly build tools (dotnet workload install wasm-tools) and publish again." />
+    <ItemGroup Condition="'$(_WebUiExit)' == '0'">
+      <_WebUiFiles Include="$(_WebUiOut)wwwroot/**/*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PublishDir)wwwroot" Condition="'$(_WebUiExit)' == '0'" />
+    <Copy Condition="'$(_WebUiExit)' == '0'" SourceFiles="@(_WebUiFiles)" DestinationFiles="@(_WebUiFiles->'$(PublishDir)wwwroot/%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
 </Project>

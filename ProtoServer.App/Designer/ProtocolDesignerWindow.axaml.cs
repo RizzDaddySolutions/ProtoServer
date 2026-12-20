@@ -7,7 +7,7 @@ using Avalonia.Media;
 
 namespace ProtoServer.App.Designer;
 
-public partial class ProtocolDesignerWindow : Window
+public partial class ProtocolDesignerWindow : Views.DialogContent
 {
     private readonly ProtocolDesignerViewModel _vm;
 
@@ -18,7 +18,7 @@ public partial class ProtocolDesignerWindow : Window
         InitializeComponent();
         _vm = vm;
         DataContext = vm;
-        WindowPlacementService.Attach(this, "Designer", restorePosition: false);
+        PlacementKey = "Designer";
 
         vm.LayoutChanged += RebuildColumns;
         RebuildColumns();

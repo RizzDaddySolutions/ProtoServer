@@ -28,6 +28,15 @@ public partial class App : Application
             _about.Command = vm.AboutCommand;
             desktop.Exit += (_, _) => AppState.Instance.Shutdown();
         }
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime page)
+        {
+            // In a browser (ProtoServer.Web, served by the service): the same view, on the service the page came from.
+            ThemeService.Apply(UiSettings.Load().Theme);
+            AppState.Instance.InitializeWeb();
+            var vm = new ViewModels.MainViewModel();
+            page.MainView = new Views.MainView { DataContext = vm };
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.SignInAsync(), Avalonia.Threading.DispatcherPriority.Background);
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }

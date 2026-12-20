@@ -152,3 +152,43 @@ public sealed class LocalBackend(GatewayRuntime runtime) : IGatewayBackend
 
     public void Dispose() { }
 }
+
+/// <summary>
+/// Browser only, before signing in: an empty project with no runtime. Everything that would need a service says so.
+/// </summary>
+public sealed class OfflineBackend : IGatewayBackend
+{
+    private const string NotConnected = "Not connected to the service. Use File ▸ Connect to Service to sign in.";
+
+    public bool IsRemote => false;
+    public string Description => "Not connected";
+    public GatewayConfig Config { get; } = new();
+    public bool IsRunning => false;
+    public string EndpointUrl => "";
+    public IReadOnlyList<ConnectionRuntime> Connections => [];
+    public IReadOnlyList<TagRuntime> Tags => [];
+
+    public event Action? RuntimeRebuilt { add { } remove { } }
+    public event Action? StateChanged { add { } remove { } }
+
+    private static InvalidOperationException Fail() => new(NotConnected);
+
+    public Task StartAsync() => Task.FromException(Fail());
+    public Task StopAsync() => Task.CompletedTask;
+    public Task<string?> SaveAsync() => Task.FromResult<string?>(NotConnected);
+    public Task WriteAsync(TagRuntime tag, object value, CancellationToken ct = default) => Task.FromException(Fail());
+    public Task<IReadOnlyList<DeviceDiagnostics>> GetDiagnosticsAsync() => Task.FromResult<IReadOnlyList<DeviceDiagnostics>>([]);
+    public Task<IReadOnlyList<DeviceEvent>> GetEventsAsync(string channel, string device) => Task.FromResult<IReadOnlyList<DeviceEvent>>([]);
+    public Task<DeviceTest> TestDeviceAsync(ChannelConfig channel, DeviceConfig device) => Task.FromResult(new DeviceTest(false, NotConnected, 0, []));
+    public Task<DeviceTest> TestChannelAsync(ChannelConfig channel, DeviceConfig? device) => Task.FromResult(new DeviceTest(false, NotConnected, 0, []));
+    public Task<IReadOnlyList<OutputStatus>> GetOutputStatusAsync() => Task.FromResult<IReadOnlyList<OutputStatus>>([]);
+    public Task<IReadOnlyList<Finding>> GetSecurityReportAsync() => Task.FromResult<IReadOnlyList<Finding>>([]);
+    public Task<OpcUaBrowseResult> BrowseOpcUaAsync(ChannelConfig channel, string? nodeId) => Task.FromException<OpcUaBrowseResult>(Fail());
+    public Task<OpcUaBrowseResult> BrowseOpcUaTreeAsync(ChannelConfig channel, string? nodeId, int? maxVariables, CancellationToken ct) =>
+        Task.FromException<OpcUaBrowseResult>(Fail());
+    public Task<IReadOnlyList<OpcUaCertificate>> GetOpcUaCertificatesAsync() => Task.FromResult<IReadOnlyList<OpcUaCertificate>>([]);
+    public Task TrustOpcUaCertificateAsync(string thumbprint) => Task.FromException(Fail());
+    public Task RemoveOpcUaCertificateAsync(string thumbprint) => Task.FromException(Fail());
+
+    public void Dispose() { }
+}

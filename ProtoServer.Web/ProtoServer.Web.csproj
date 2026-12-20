@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The desktop UI (ProtoServer.App) compiled for the browser (WebAssembly). The service serves the published wwwroot
+    folder, so opening the service's address in a browser shows the same window as the desktop app, connected to that
+    service. Publish: dotnet publish ProtoServer.Web -c Release  (the service's publish does this for you).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>ProtoServer.Web</RootNamespace>
+    <!-- ProtoServer.App is an executable (the desktop app); here it is used as a library. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- The app has no globalization-sensitive parsing that needs ICU data; keep the download small. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The views bind by reflection and the API models are (de)serialized by reflection: trimming would remove what they use. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProtoServer.App\ProtoServer.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+  </ItemGroup>
+
+  <!--
+    Avalonia draws with SkiaSharp, whose native code is linked into dotnet.native.wasm by the wasm-tools workload. Without
+    it the publish "succeeds" but the page fails at startup (libSkiaSharp not found), so refuse to publish instead.
+  -->
+  <Target Name="RequireWasmTools" BeforeTargets="PrepareForPublish" Condition="'$(WasmNativeWorkloadAvailable)' != 'true'">
+    <Error Text="The web interface needs the WebAssembly build tools. Install them once with: dotnet workload install wasm-tools" />
+  </Target>
+
+</Project>

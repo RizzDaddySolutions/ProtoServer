@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ProtoServer</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="modulepreload" href="./main.js" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f3f3f3; font-family: "Segoe UI", system-ui, sans-serif; }
+    #out { position: fixed; inset: 0; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #444; }
+    #splash img { width: 72px; height: 72px; }
+    #splash .bar { width: 220px; height: 3px; background: #ddd; overflow: hidden; border-radius: 2px; }
+    #splash .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #0078D4; animation: slide 1.2s infinite ease-in-out; }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-color-scheme: dark) { html, body { background: #202020; } #splash { color: #ccc; } #splash .bar { background: #444; } }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="favicon.png" alt="" />
+    <div>Loading ProtoServer…</div>
+    <div class="bar"></div>
+    <noscript>ProtoServer's web interface needs JavaScript and WebAssembly.</noscript>
+  </div>
+  <div id="out"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

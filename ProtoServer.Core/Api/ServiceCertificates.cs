@@ -63,6 +63,8 @@ public sealed class ServiceCertificates : IDisposable
     public ServiceCertificates(string? pinnedSha256)
     {
         Pinned = Normalize(pinnedSha256);
+        // In a browser the browser itself checks the certificate (and the page and the API share an origin): no handler.
+        if (OperatingSystem.IsBrowser()) return;
         Handler = new SocketsHttpHandler
         {
             SslOptions = { RemoteCertificateValidationCallback = Validate },
@@ -70,7 +72,8 @@ public sealed class ServiceCertificates : IDisposable
         };
     }
 
-    public SocketsHttpHandler Handler { get; }
+    /// <summary>The handler for <see cref="ServiceClient"/>; null in a browser, where only the default handler exists.</summary>
+    public SocketsHttpHandler? Handler { get; }
 
     /// <summary>The pinned fingerprint (upper-case hex, no separators), or null.</summary>
     public string? Pinned { get; }
@@ -94,5 +97,5 @@ public sealed class ServiceCertificates : IDisposable
         return false;
     }
 
-    public void Dispose() => Handler.Dispose();
+    public void Dispose() => Handler?.Dispose();
 }

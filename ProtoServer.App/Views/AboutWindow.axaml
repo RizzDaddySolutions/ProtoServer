@@ -1,12 +1,12 @@
-<Window x:Class="ProtoServer.App.Views.AboutWindow"
+<dlg:DialogContent x:Class="ProtoServer.App.Views.AboutWindow"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="using:ProtoServer.App.Views"
         xmlns:core="using:ProtoServer.Core"
         x:DataType="views:AboutWindow"
-        Icon="/Assets/icon.ico"
-        Title="About ProtoServer" Width="560" SizeToContent="Height" MaxHeight="720"
-        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Title="About ProtoServer" DialogWidth="560" SizeToContent="Height" DialogMaxHeight="720"
+        CanResize="False"
+        xmlns:dlg="using:ProtoServer.App.Views">
     <DockPanel Margin="24,20,24,20">
         <!-- Header -->
         <Grid DockPanel.Dock="Top" Margin="0,0,0,16" ColumnDefinitions="Auto,*">
@@ -70,4 +70,4 @@
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
-</Window>
+</dlg:DialogContent>

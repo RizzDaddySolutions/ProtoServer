@@ -3,13 +3,13 @@ using ProtoServer.App.ViewModels;
 
 namespace ProtoServer.App.Views;
 
-public partial class WizardWindow : Window
+public partial class WizardWindow : DialogContent
 {
     public WizardWindow()
     {
         InitializeComponent();
         // Size is remembered; position stays centred on the main window.
-        WindowPlacementService.Attach(this, "Wizard", restorePosition: false);
+        PlacementKey = "Wizard";
     }
 
     public WizardWindow(WizardViewModel vm) : this()
@@ -19,6 +19,6 @@ public partial class WizardWindow : Window
     }
 
     /// <summary>Shows the wizard modally; true when the user pressed Finish.</summary>
-    public static async Task<bool> RunAsync(Window owner, WizardViewModel vm) =>
-        await new WizardWindow(vm).ShowDialog<bool>(owner);
+    public static Task<bool> RunAsync(WizardViewModel vm) =>
+        DialogHost.ShowDialogAsync<bool>(new WizardWindow(vm));
 }

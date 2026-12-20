@@ -1,16 +1,16 @@
-<Window xmlns="https://github.com/avaloniaui"
+<dlg:DialogContent xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ProtoServer.App.ViewModels"
         x:Class="ProtoServer.App.Views.WizardWindow"
-        Icon="/Assets/icon.ico"
-        Title="{Binding Heading}" Width="640" Height="540" MinWidth="560" MinHeight="460"
-        CanResize="True" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+        Title="{Binding Heading}" DialogWidth="640" DialogHeight="540" DialogMinWidth="560" DialogMinHeight="460"
+        CanResize="True"
+        xmlns:dlg="using:ProtoServer.App.Views">
 
-  <Window.KeyBindings>
+  <dlg:DialogContent.KeyBindings>
     <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-  </Window.KeyBindings>
+  </dlg:DialogContent.KeyBindings>
 
-  <Window.Resources>
+  <dlg:DialogContent.Resources>
     <!-- Test Connection, on the Communication Settings and Summary pages -->
     <DataTemplate x:Key="ConnectionTest" DataType="vm:WizardConnectionTest">
       <StackPanel Spacing="6">
@@ -33,9 +33,9 @@
         </Border>
       </Grid>
     </DataTemplate>
-  </Window.Resources>
+  </dlg:DialogContent.Resources>
 
-  <Window.DataTemplates>
+  <dlg:DialogContent.DataTemplates>
     <DataTemplate DataType="vm:ChannelNameStep">
       <StackPanel Spacing="6">
         <TextBlock Text="Channel name" />
@@ -95,7 +95,7 @@
         <ContentControl Content="{Binding Test}" ContentTemplate="{StaticResource ConnectionTest}" />
       </StackPanel>
     </DataTemplate>
-  </Window.DataTemplates>
+  </dlg:DialogContent.DataTemplates>
 
   <DockPanel>
     <!-- Buttons -->
@@ -136,4 +136,4 @@
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
-</Window>
+</dlg:DialogContent>
