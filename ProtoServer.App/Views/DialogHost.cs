@@ -195,6 +195,10 @@ public sealed class OverlayDialogPresenter(Panel layer) : IDialogPresenter
     {
         // Above every non-modal window, but never above a modal dialog opened later.
         if (_open.Skip(_open.IndexOf(frame) + 1).Any(f => f.Modal)) return;
+        // Already in front: leave it in place. Taking it out of the layer and back in (on every press, since Activate
+        // runs as the pointer goes down) detaches the control under the pointer, which loses the press, so a click on
+        // a button or check box in the dialog did nothing.
+        if (_open.LastOrDefault() == frame && layer.Children.LastOrDefault() == frame.Chrome) return;
         _open.Remove(frame);
         _open.Add(frame);
         layer.Children.Remove(frame.Chrome);
