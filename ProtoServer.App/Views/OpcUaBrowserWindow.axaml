@@ -63,17 +63,18 @@
           <Grid ColumnDefinitions="*,Auto,Auto">
             <TextBlock Text="Address Space" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="tool" Padding="6,1" Command="{Binding AddAllBelowCommand}"
-                    ToolTip.Tip="Pick every variable in the selected folder and all its sub-folders">
+                    ToolTip.Tip="Pick every variable in the selected folders and all their sub-folders. Shift- or Ctrl-click the tree to select several.">
               <TextBlock Text="Add All Below" />
             </Button>
             <Button Grid.Column="2" Classes="tool" Padding="6,1" Command="{Binding RemoveAllBelowCommand}"
-                    ToolTip.Tip="Take the selected variable, or every variable below the selected folder, off the list">
+                    ToolTip.Tip="Take the selected variables, and every variable below the selected folders, off the list">
               <TextBlock Text="Remove All Below" />
             </Button>
           </Grid>
         </Border>
 
-        <TreeView Grid.Row="1" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}"
+        <TreeView x:Name="Tree" Grid.Row="1" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}"
+                  SelectionMode="Multiple" SelectedItems="{Binding SelectedItems}"
                   Background="{DynamicResource PanelBrush}" local:ContextMenuBehavior.SelectOnRightClick="True">
           <TreeView.Styles>
             <Style Selector="TreeViewItem" x:DataType="vm:OpcUaBrowseItem">
@@ -162,7 +163,7 @@
         </DataGrid>
         <TextBlock Grid.Row="1" IsVisible="{Binding !TagCount}" Margin="16,40,16,0" TextWrapping="Wrap" TextAlignment="Center"
                    Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False"
-                   Text="Tick variables in the tree, or tick a folder to pick every variable below it. Tag names can be edited here before adding." />
+                   Text="Tick variables in the tree, or tick a folder to pick every variable below it. Shift- or Ctrl-click rows to select several, then tick one of them to pick them all. Tag names can be edited here before adding." />
       </Grid>
     </Grid>
   </DockPanel>
