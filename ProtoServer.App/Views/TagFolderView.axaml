@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:ProtoServer.App"
+             x:Class="ProtoServer.App.Views.TagFolderView">
+  <Grid RowDefinitions="Auto,Auto,*" IsEnabled="{Binding App.IsEditable}">
+
+    <Border Grid.Row="0" Classes="section">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="1" Text="{Binding Device.StateText}" />
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Classes="section">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding CountText}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <Button Classes="tool" Command="{Binding AddTagCommand}" ToolTip.Tip="New tag in this folder">
+            <StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource PlusIcon}" /><TextBlock Text="New Tag" /></StackPanel>
+          </Button>
+          <Button Classes="tool" Command="{Binding RemoveTagCommand}" ToolTip.Tip="Delete the selected tags (Shift- or Ctrl/Cmd-click to select several)">
+            <StackPanel Orientation="Horizontal" Spacing="4"><Path Data="{DynamicResource CrossIcon}" /><TextBlock Text="Delete" /></StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <DataGrid Grid.Row="2" x:Name="TagGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+              SelectionMode="Extended" local:SelectedItemsBehavior.SelectedItems="{Binding SelectedRows}"
+              AutoGenerateColumns="False" HeadersVisibility="Column" BorderThickness="0" CellEditEnded="OnCellEditEnded"
+              local:ContextMenuBehavior.SelectOnRightClick="True">
+      <DataGrid.KeyBindings>
+        <KeyBinding Gesture="Delete" Command="{Binding RemoveTagCommand}" />
+        <KeyBinding Gesture="Meta+Back" Command="{Binding RemoveTagCommand}" />
+      </DataGrid.KeyBindings>
+      <DataGrid.ContextMenu>
+        <ContextMenu>
+          <MenuItem Header="New Tag" Command="{Binding AddTagCommand}" />
+          <MenuItem Header="Delete Selected Tags" Command="{Binding RemoveTagCommand}" InputGesture="Delete" />
+          <MenuItem Header="Copy Address" Command="{Binding CopyAddressCommand}" />
+        </ContextMenu>
+      </DataGrid.ContextMenu>
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Tag name" Binding="{Binding Name}" Width="200" />
+        <DataGridTextColumn Header="Address" Binding="{Binding Tag.Address}" Width="*" MinWidth="150" />
+        <DataGridTemplateColumn Header="Data type" Width="115">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <ComboBox ItemsSource="{Binding $parent[UserControl].DataContext.Device.DataTypes}" SelectedItem="{Binding Tag.DataType}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Client access" Width="115">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <ComboBox ItemsSource="{Binding $parent[UserControl].DataContext.Device.Accesses}" SelectedItem="{Binding Tag.Access}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="Units" Binding="{Binding Tag.Units}" Width="100" />
+        <DataGridTextColumn Header="Scale" Binding="{Binding Tag.Scale}" Width="100" />
+        <DataGridTextColumn Header="Offset" Binding="{Binding Tag.Offset}" Width="100" />
+        <DataGridTextColumn Header="Min" Binding="{Binding Tag.EuMin}" Width="100" />
+        <DataGridTextColumn Header="Max" Binding="{Binding Tag.EuMax}" Width="100" />
+        <DataGridTextColumn Header="Description" Binding="{Binding Tag.Description}" Width="160" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </Grid>
+</UserControl>

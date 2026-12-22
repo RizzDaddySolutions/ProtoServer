@@ -40,6 +40,11 @@ public interface INavHost
     /// <summary>Browse Server for an OPC UA client device: pick remote variables and add them as tags.</summary>
     Task BrowseOpcUaAsync(DeviceNode device);
     Task ShowOpcUaCertificatesAsync();
+    /// <summary>
+    /// The device's tag folders are about to change: when the selected one is gone, selects the nearest folder above it that stays,
+    /// or the device.
+    /// </summary>
+    void LeaveMissingFolders(DeviceNode device, TagFolder folders);
 }
 
 /// <summary>Set by the main view model so nodes can reach it without a reference chain.</summary>
