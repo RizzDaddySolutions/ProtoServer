@@ -35,6 +35,22 @@ public partial class ChannelView : UserControl
 public partial class DeviceView : UserControl
 {
     public DeviceView() => InitializeComponent();
+
+    /// <summary>A renamed tag may belong in another folder.</summary>
+    private void OnCellEditEnded(object? sender, DataGridCellEditEndedEventArgs e)
+    {
+        if (e.EditAction == DataGridEditAction.Commit) (DataContext as DeviceNode)?.QueueSyncFolders();
+    }
+}
+
+public partial class TagFolderView : UserControl
+{
+    public TagFolderView() => InitializeComponent();
+
+    private void OnCellEditEnded(object? sender, DataGridCellEditEndedEventArgs e)
+    {
+        if (e.EditAction == DataGridEditAction.Commit) (DataContext as TagFolderNode)?.Device.QueueSyncFolders();
+    }
 }
 
 public partial class ServerView : UserControl

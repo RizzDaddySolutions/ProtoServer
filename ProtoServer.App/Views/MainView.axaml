@@ -13,6 +13,7 @@
     <DataTemplate DataType="vm:ConnectivityNode"><v:ConnectivityView /></DataTemplate>
     <DataTemplate DataType="vm:ChannelNode"><v:ChannelView /></DataTemplate>
     <DataTemplate DataType="vm:DeviceNode"><v:DeviceView /></DataTemplate>
+    <DataTemplate DataType="vm:TagFolderNode"><v:TagFolderView /></DataTemplate>
     <DataTemplate DataType="vm:ServerNode"><v:ServerView /></DataTemplate>
     <DataTemplate DataType="vm:OutputsNode"><v:OutputsView /></DataTemplate>
     <DataTemplate DataType="vm:OutputNode"><v:OutputView /></DataTemplate>

@@ -124,7 +124,9 @@ public abstract partial class NavNode : ObservableObject
     private static void SetExpanded(NavNode node, bool expanded)
     {
         node.IsExpanded = expanded;
-        foreach (var child in node.Children) SetExpanded(child, expanded);
+        // Tag folders are left alone: a large device has thousands, and the tree would draw them all.
+        foreach (var child in node.Children)
+            if (child is not TagFolderNode) SetExpanded(child, expanded);
     }
 
     public virtual void Detach() => App.PropertyChanged -= OnAppChanged;
@@ -526,6 +528,9 @@ public sealed partial class DeviceNode : NavNode
         channel.PropertyChanged += OnChannelChanged;
         App.RuntimeSynced += RefreshState;
         SelectedTags.CollectionChanged += (_, _) => RemoveTagCommand.NotifyCanExecuteChanged();
+        device.Tags.CollectionChanged += OnTagsChanged;
+        SyncFolders();
+        IsExpanded = Children.Count <= MaxFoldersShownAtStart;
         RebuildSettings();
         RefreshState();
     }
@@ -611,7 +616,47 @@ public sealed partial class DeviceNode : NavNode
         _channel.PropertyChanged -= OnChannelChanged;
         App.RuntimeSynced -= RefreshState;
         if (_runtime is not null) _runtime.PropertyChanged -= OnRuntimeChanged;
+        Config.Tags.CollectionChanged -= OnTagsChanged;
+        _detached = true;
+        foreach (var folder in Children) folder.Detach();
         base.Detach();
+    }
+
+    // ---- tag folders: the tree below the device follows the tag names ----
+    /// <summary>A device with more top-level tag folders than this starts collapsed, so opening a large project stays quick.</summary>
+    private const int MaxFoldersShownAtStart = 200;
+
+    private bool _syncQueued;
+    private bool _detached;
+
+    private void OnTagsChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueSyncFolders();
+
+    /// <summary>Updates the tag folders once the current change is done (an import adds its tags one by one).</summary>
+    public void QueueSyncFolders()
+    {
+        if (_syncQueued) return;
+        _syncQueued = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_syncQueued) SyncFolders();
+        });
+    }
+
+    /// <summary>Makes the folders below this device match its tag names.</summary>
+    public void SyncFolders()
+    {
+        _syncQueued = false;
+        if (_detached) return;
+        var folders = TagFolder.Build(Config.Tags);
+        Host?.LeaveMissingFolders(this, folders);
+        TagFolderNode.Sync(this, this, folders);
+    }
+
+    /// <summary>Removes tags for a folder's page.</summary>
+    internal void RemoveTags(IReadOnlyCollection<TagConfig> doomed)
+    {
+        SelectedTag = TagSelection.Remove(Config.Tags, doomed);
+        SyncFolders();
     }
 
     private MenuEntry? _toggleEntry;
@@ -696,13 +741,17 @@ public sealed partial class DeviceNode : NavNode
     private Task BrowseServerAsync() => Host?.BrowseOpcUaAsync(this) ?? Task.CompletedTask;
 
     [RelayCommand]
-    private void AddTag()
+    private void AddTag() => SelectedTag = NewTag("");
+
+    /// <summary>Adds a tag with an unused name that starts with <paramref name="prefix"/> (the path of a tag folder).</summary>
+    internal TagConfig NewTag(string prefix)
     {
-        var n = Config.Tags.Count + 1;
-        while (Config.Tags.Any(t => t.Name == $"Tag{n}")) n++;
-        var tag = new TagConfig { Name = $"Tag{n}" };
+        var names = Config.Tags.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var n = prefix.Length == 0 ? Config.Tags.Count + 1 : 1;
+        while (names.Contains($"{prefix}Tag{n}")) n++;
+        var tag = new TagConfig { Name = $"{prefix}Tag{n}" };
         Config.Tags.Add(tag);
-        SelectedTag = tag;
+        return tag;
     }
 
     /// <summary>All tags selected in the grid (Shift/Ctrl/Cmd-click), kept in sync by <see cref="SelectedItemsBehavior"/>.</summary>

@@ -130,6 +130,7 @@ public sealed partial class MainViewModel : ObservableObject, INavHost
         if (_watched is not null) _watched.PropertyChanged -= OnWatchedChannelChanged;
         _watched = CurrentChannel;
         if (_watched is not null) _watched.PropertyChanged += OnWatchedChannelChanged;
+        (value as TagFolderNode)?.Show();
         NotifyCommands();
     }
 
@@ -149,15 +150,25 @@ public sealed partial class MainViewModel : ObservableObject, INavHost
         ExportTagsCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>The channel the selection belongs to (the channel itself or one of its devices).</summary>
-    private ChannelNode? CurrentChannel => SelectedNode switch
-    {
-        ChannelNode c => c,
-        DeviceNode d => _connectivity.Children.OfType<ChannelNode>().FirstOrDefault(c => c.Children.Contains(d)),
-        _ => null,
-    };
+    /// <summary>The channel the selection belongs to (the channel itself, one of its devices or a tag folder in one).</summary>
+    private ChannelNode? CurrentChannel => SelectedNode as ChannelNode ?? (CurrentDevice is { } d ? ChannelOf(d) : null);
 
-    private DeviceNode? CurrentDevice => SelectedNode as DeviceNode;
+    /// <summary>The selected device, or the one the selected tag folder is in.</summary>
+    private DeviceNode? CurrentDevice => SelectedNode as DeviceNode ?? (SelectedNode as TagFolderNode)?.Device;
+
+    public void LeaveMissingFolders(DeviceNode device, TagFolder folders)
+    {
+        if (SelectedNode is not TagFolderNode selected || selected.Device != device) return;
+        var path = new Stack<TagFolderNode>();
+        for (NavNode n = selected; n is TagFolderNode f; n = f.Parent) path.Push(f);
+        NavNode stays = device;
+        foreach (var node in path)
+        {
+            if (folders.Folders.FirstOrDefault(f => string.Equals(f.Name, node.Title, StringComparison.OrdinalIgnoreCase)) is not { } next) break;
+            (folders, stays) = (next, node);
+        }
+        if (stays != selected) SelectedNode = stays;
+    }
 
     [RelayCommand]
     private async Task SaveAsync()
@@ -378,12 +389,12 @@ public sealed partial class MainViewModel : ObservableObject, INavHost
         {
             case DeviceNode device when ChannelOf(device) is { } channel:
                 if (Confirm is not null && !await Confirm($"Delete device '{device.Title}' and its {device.Config.Tags.Count} tag(s)?")) return;
-                if (SelectedNode == device) SelectedNode = channel;
+                if (CurrentDevice == device) SelectedNode = channel;
                 channel.Config.Devices.Remove(device.Config);
                 break;
             case ChannelNode channel:
                 if (Confirm is not null && !await Confirm($"Delete channel '{channel.Title}' with {channel.Config.Devices.Count} device(s)?")) return;
-                if (SelectedNode == channel || SelectedNode is DeviceNode d && channel.Children.Contains(d)) SelectedNode = _connectivity;
+                if (CurrentChannel == channel) SelectedNode = _connectivity;
                 App.Config.Channels.Remove(channel.Config);
                 break;
         }
@@ -396,7 +407,11 @@ public sealed partial class MainViewModel : ObservableObject, INavHost
     }
 
     [RelayCommand(CanExecute = nameof(CanAddTag))]
-    private void AddTag() => CurrentDevice?.AddTagCommand.Execute(null);
+    private void AddTag()
+    {
+        if (SelectedNode is TagFolderNode folder) folder.AddTagCommand.Execute(null);
+        else CurrentDevice?.AddTagCommand.Execute(null);
+    }
 
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private Task RenameAsync() => SelectedNode is { } node ? RenameNodeAsync(node) : Task.CompletedTask;
