@@ -9,7 +9,7 @@ namespace ProtoServer.App;
 /// <summary>
 /// Right-click selects the row/node under the pointer before the context menu opens, so the menu's
 /// commands act on what was clicked (list controls normally only select on a left click). Right-clicking a
-/// row that is already part of a grid's multi-selection keeps the whole selection.
+/// row that is already part of a multi-selection keeps the whole selection.
 /// </summary>
 public static class ContextMenuBehavior
 {
@@ -40,7 +40,7 @@ public static class ContextMenuBehavior
                 if (!grid.SelectedItems.Contains(item)) grid.SelectedItem = item;
                 break;
             case TreeView tree when source?.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { DataContext: { } node }:
-                tree.SelectedItem = node;
+                if (!tree.SelectedItems.Contains(node)) tree.SelectedItem = node;
                 break;
         }
     }

@@ -70,6 +70,12 @@ public sealed partial class OpcUaBrowseItem : ObservableObject
         get { for (var p = Parent; p is not null; p = p.Parent) yield return p.Node.NodeId; }
     }
 
+    /// <summary>
+    /// The tag name for this node: its whole path below the Objects folder, e.g. "HS396-1A.DC1.PV_D.CV", so the same variable
+    /// gets the same name whether it is ticked itself or picked through a folder above it.
+    /// </summary>
+    public string Path => Parent is null ? DisplayName : $"{Parent.Path}.{DisplayName}";
+
     [ObservableProperty] private bool _isExpanded;
 
     /// <summary>
@@ -136,8 +142,8 @@ public sealed partial class OpcUaPickedTag : ObservableObject
 
 /// <summary>
 /// Browse Server: pick variables on the remote OPC UA server and add them as tags of a device. The tree loads as it is
-/// expanded; ticking a folder adds every variable below it (walked on the server in one call), and the picked variables are
-/// listed on the right, where their tag names can be edited before they are added.
+/// expanded; ticking a folder adds every variable below it (walked on the server in one call), several highlighted rows are
+/// ticked together, and the picked variables are listed on the right, where their tag names can be edited before they are added.
 /// </summary>
 public sealed partial class OpcUaBrowserViewModel : ObservableObject
 {
@@ -153,8 +159,8 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
     /// <summary>Number of picked variables below each folder.</summary>
     private readonly Dictionary<string, int> _pickedBelow = new(StringComparer.Ordinal);
     private CancellationTokenSource? _walk;
-    /// <summary>The folder being walked: shown ticked while its variables are found.</summary>
-    private string? _walkingFolder;
+    /// <summary>The folders being walked or waiting to be: shown ticked while their variables are found.</summary>
+    private readonly HashSet<string> _walkingFolders = new(StringComparer.Ordinal);
 
     /// <summary>Largest number of variables one "add all below" picks.</summary>
     public const int MaxVariables = OpcUaClientSupport.DefaultMaxVariables;
@@ -175,12 +181,20 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
             AddCommand.NotifyCanExecuteChanged();
             ClearCommand.NotifyCanExecuteChanged();
         };
+        SelectedItems.CollectionChanged += (_, _) =>
+        {
+            AddAllBelowCommand.NotifyCanExecuteChanged();
+            RemoveAllBelowCommand.NotifyCanExecuteChanged();
+        };
     }
 
     public AppState App => AppState.Instance;
     public string Title => $"Browse Server — {_channel.Name}.{_device.Name}";
     public string Endpoint => _channel.Settings.TryGetValue("EndpointUrl", out var url) ? url : "";
     public ObservableCollection<OpcUaBrowseItem> Roots { get; } = new();
+
+    /// <summary>Every highlighted tree item (Shift/Ctrl/Cmd-click); the tree keeps it up to date.</summary>
+    public ObservableCollection<OpcUaBrowseItem> SelectedItems { get; } = new();
 
     /// <summary>The variables to add, in the order they were picked.</summary>
     public ObservableCollection<OpcUaPickedTag> Tags { get; } = new();
@@ -198,7 +212,6 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
     private bool _isWalking;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddAllBelowCommand), nameof(RemoveAllBelowCommand))]
     [NotifyPropertyChangedFor(nameof(HasSelected))]
     private OpcUaBrowseItem? _selected;
 
@@ -230,6 +243,7 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        SelectedItems.Clear();
         Roots.Clear();
         var result = await BrowseAsync(null);
         if (result is null) return;
@@ -276,28 +290,38 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
     internal bool? StateOf(OpcUaBrowseItem item)
     {
         var id = item.Node.NodeId;
-        if (id == _walkingFolder) return true;
+        if (_walkingFolders.Contains(id)) return true;
         if (item.IsVariable ? _picked.ContainsKey(id) : _fullFolders.Contains(id)) return true;
         return _pickedBelow.GetValueOrDefault(id) > 0 ? null : false;
     }
 
-    /// <summary>A checkbox in the tree was clicked.</summary>
+    /// <summary>
+    /// A checkbox in the tree was clicked. When its row is one of several highlighted ones, all of them are ticked or unticked.
+    /// </summary>
     internal void Toggle(OpcUaBrowseItem item, bool check)
     {
         if (!item.IsCheckable) return;
-        if (item.IsVariable)
+        IReadOnlyList<OpcUaBrowseItem> items = SelectedItems.Contains(item) ? SelectedTargets() : [item];
+        if (check) _ = AddAllBelowAsync(items);
+        else RemoveAllBelow(items);
+    }
+
+    /// <summary>The highlighted items to act on, in tree order: not those below another highlighted one, which covers them.</summary>
+    private List<OpcUaBrowseItem> SelectedTargets()
+    {
+        var selected = SelectedItems.Where(i => i.IsCheckable).ToHashSet();
+        var targets = new List<OpcUaBrowseItem>();
+        void Walk(IEnumerable<OpcUaBrowseItem> items)
         {
-            if (check) Pick(item.Node, item.DisplayName, item.AncestorIds.ToHashSet(StringComparer.Ordinal));
-            else if (_picked.TryGetValue(item.Node.NodeId, out var tag)) Unpick(tag);
-            else RemoveBelow(item.Node.NodeId, item.AncestorIds);   // indeterminate structure: clear its members
-            RefreshChecks();
+            foreach (var i in items)
+            {
+                if (selected.Contains(i)) targets.Add(i);
+                // A structured variable's own tick doesn't cover its members, so look below it too.
+                if (!i.IsFolder || !selected.Contains(i)) Walk(i.Children);
+            }
         }
-        else if (check) _ = AddAllBelowAsync(item);
-        else
-        {
-            RemoveBelow(item.Node.NodeId, item.AncestorIds);
-            RefreshChecks();
-        }
+        Walk(Roots);
+        return targets;
     }
 
     private void Pick(OpcUaNode node, string name, IReadOnlySet<string> ancestors)
@@ -343,90 +367,119 @@ public sealed partial class OpcUaBrowserViewModel : ObservableObject
         Walk(Roots);
     }
 
-    private bool CanAddAllBelow() => Selected is { IsFolder: true } && !IsWalking;
+    private bool CanAddAllBelow() => !IsWalking && SelectedItems.Any(i => i.IsCheckable);
 
-    /// <summary>Picks every variable below the selected folder.</summary>
+    /// <summary>Picks every variable below the highlighted folders, and the highlighted variables.</summary>
     [RelayCommand(CanExecute = nameof(CanAddAllBelow))]
-    private Task AddAllBelow() => Selected is { } folder ? AddAllBelowAsync(folder) : Task.CompletedTask;
+    private Task AddAllBelow() => AddAllBelowAsync(SelectedTargets());
 
-    private bool CanRemoveAllBelow() => Selected is { IsPlaceholder: false };
+    private bool CanRemoveAllBelow() => SelectedItems.Any(i => i.IsCheckable);
 
     [RelayCommand(CanExecute = nameof(CanRemoveAllBelow))]
-    private void RemoveAllBelow()
+    private void RemoveAllBelow() => RemoveAllBelow(SelectedTargets());
+
+    private void RemoveAllBelow(IEnumerable<OpcUaBrowseItem> items)
     {
-        if (Selected is not { } item) return;
-        if (item.IsVariable && _picked.TryGetValue(item.Node.NodeId, out var tag)) Unpick(tag);
-        RemoveBelow(item.Node.NodeId, item.AncestorIds);
+        foreach (var item in items)
+        {
+            if (item.IsVariable && _picked.TryGetValue(item.Node.NodeId, out var tag)) Unpick(tag);
+            // A folder, or a structure with picked members.
+            if (item.IsFolder || _pickedBelow.ContainsKey(item.Node.NodeId)) RemoveBelow(item.Node.NodeId, item.AncestorIds);
+        }
         RefreshChecks();
     }
 
-    /// <summary>Walks the folder's subtree (on the server, or here for an older service) and picks every variable in it.</summary>
-    public async Task AddAllBelowAsync(OpcUaBrowseItem folder)
+    /// <summary>
+    /// Picks the given variables and every variable below the given folders. The folders' subtrees are walked one after the other
+    /// (on the server, or here for an older service).
+    /// </summary>
+    public async Task AddAllBelowAsync(IReadOnlyList<OpcUaBrowseItem> items)
     {
-        if (IsWalking || !folder.IsFolder) { RefreshChecks(); return; }
+        if (IsWalking) { RefreshChecks(); return; }
+        var before = Tags.Count;
+        foreach (var v in items.Where(i => i.IsVariable))
+            Pick(v.Node, v.Path, v.AncestorIds.ToHashSet(StringComparer.Ordinal));
+        var folders = items.Where(i => i.IsFolder).ToList();
+        if (folders.Count == 0) { RefreshChecks(); return; }
+
         using var cts = new CancellationTokenSource();
         _walk = cts;
         IsWalking = IsBusy = true;
-        _walkingFolder = folder.Node.NodeId;
+        foreach (var f in folders) _walkingFolders.Add(f.Node.NodeId);
         RefreshChecks();
-        Status = $"Finding the variables below {folder.DisplayName}…";
-        var folderId = folder.Node.NodeId;
+        var what = folders.Count == 1 ? folders[0].DisplayName : $"{folders.Count} folders";
+        var found = 0;
+        var truncated = new List<string>();
         try
         {
-            var result = await App.Backend.BrowseOpcUaTreeAsync(_channel, folderId, MaxVariables, cts.Token);
-            Untrusted = result.UntrustedCertificate;
-            if (!result.Connected) { Status = "✘ " + result.Message; return; }
-
-            var (nodes, truncated) = result.Recursive
-                ? (result.Nodes, result.Truncated)
-                : await WalkHereAsync(folderId, cts.Token);
-            var stopped = cts.IsCancellationRequested;
-
-            var parents = new Dictionary<string, OpcUaNode>(StringComparer.Ordinal);
-            foreach (var n in nodes) parents.TryAdd(n.NodeId, n);
-            var above = folder.AncestorIds.Append(folderId).ToList();
-
-            // The folders and structures between the ticked folder and a node, nearest last.
-            List<OpcUaNode> Chain(OpcUaNode node)
+            for (var i = 0; i < folders.Count && !cts.IsCancellationRequested; i++)
             {
-                var chain = new List<OpcUaNode>();
-                for (var p = node.ParentNodeId; p is not null && p != folderId && parents.TryGetValue(p, out var parent) && chain.Count < 64; p = parent.ParentNodeId)
-                    chain.Insert(0, parent);
-                return chain;
+                var folder = folders[i];
+                Status = $"Finding the variables below {folder.DisplayName}…" + (folders.Count > 1 ? $" ({i + 1} of {folders.Count})" : "");
+                if (await WalkFolderAsync(folder, cts.Token) is not { } walked) return;   // the status says why
+                found += walked.Found;
+                if (walked.Truncated) truncated.Add(folder.DisplayName);
             }
 
-            var before = Tags.Count;
-            foreach (var leaf in nodes.Where(n => n.NodeClass == "Variable" && !n.HasChildren))
-            {
-                var chain = Chain(leaf);
-                var name = string.Join(".", chain.Select(c => c.DisplayName).Append(leaf.DisplayName));
-                Pick(leaf, name, above.Concat(chain.Select(c => c.NodeId)).ToHashSet(StringComparer.Ordinal));
-            }
             var added = Tags.Count - before;
-
-            if (!truncated && !stopped)
-            {
-                MarkFull(folderId, folder.AncestorIds);
-                foreach (var f in nodes.Where(n => n.NodeClass != "Variable"))
-                    MarkFull(f.NodeId, above.Concat(Chain(f).Select(c => c.NodeId)));
-            }
-
-            var count = nodes.Count(n => n.NodeClass == "Variable" && !n.HasChildren);
-            Status = stopped ? $"Stopped. Picked {added} variable(s) below {folder.DisplayName} so far."
-                : truncated ? $"Picked {added} variable(s) below {folder.DisplayName}. Stopped at the limit of {MaxVariables}: pick sub-folders for the rest."
-                : count == 0 ? $"No variables below {folder.DisplayName}."
-                : added == count ? $"Picked {added} variable(s) below {folder.DisplayName}."
-                : $"Picked {added} more variable(s) below {folder.DisplayName} ({count - added} were already picked).";
+            Status = cts.IsCancellationRequested ? $"Stopped. Picked {added} variable(s) below {what} so far."
+                : truncated.Count > 0 ? $"Picked {added} variable(s) below {what}. Stopped at the limit of {MaxVariables} in {string.Join(", ", truncated)}: pick sub-folders for the rest."
+                : found == 0 && added == 0 ? $"No variables below {what}."
+                : added >= found ? $"Picked {added} variable(s) below {what}."
+                : $"Picked {added} more variable(s) below {what} ({found - added} were already picked).";
         }
         catch (OperationCanceledException) { Status = "Stopped."; }
         catch (Exception ex) { Status = "✘ " + (ex is ServiceApiException api ? api.FullMessage : ex.Message); }
         finally
         {
             _walk = null;
-            _walkingFolder = null;
+            _walkingFolders.Clear();
             IsWalking = IsBusy = false;
             RefreshChecks();
         }
+    }
+
+    /// <summary>Picks every variable below one folder. Null when the server could not be browsed (shown in the status line).</summary>
+    private async Task<(int Found, bool Truncated)?> WalkFolderAsync(OpcUaBrowseItem folder, CancellationToken ct)
+    {
+        var folderId = folder.Node.NodeId;
+        var result = await App.Backend.BrowseOpcUaTreeAsync(_channel, folderId, MaxVariables, ct);
+        Untrusted = result.UntrustedCertificate;
+        if (!result.Connected) { Status = "✘ " + result.Message; return null; }
+
+        var (nodes, truncated) = result.Recursive
+            ? (result.Nodes, result.Truncated)
+            : await WalkHereAsync(folderId, ct);
+
+        var parents = new Dictionary<string, OpcUaNode>(StringComparer.Ordinal);
+        foreach (var n in nodes) parents.TryAdd(n.NodeId, n);
+        var above = folder.AncestorIds.Append(folderId).ToList();
+
+        // The folders and structures between the ticked folder and a node, nearest last.
+        List<OpcUaNode> Chain(OpcUaNode node)
+        {
+            var chain = new List<OpcUaNode>();
+            for (var p = node.ParentNodeId; p is not null && p != folderId && parents.TryGetValue(p, out var parent) && chain.Count < 64; p = parent.ParentNodeId)
+                chain.Insert(0, parent);
+            return chain;
+        }
+
+        var found = 0;
+        foreach (var leaf in nodes.Where(n => n.NodeClass == "Variable" && !n.HasChildren))
+        {
+            var chain = Chain(leaf);
+            var name = string.Join(".", chain.Select(c => c.DisplayName).Prepend(folder.Path).Append(leaf.DisplayName));
+            Pick(leaf, name, above.Concat(chain.Select(c => c.NodeId)).ToHashSet(StringComparer.Ordinal));
+            found++;
+        }
+
+        if (!truncated && !ct.IsCancellationRequested)
+        {
+            MarkFull(folderId, folder.AncestorIds);
+            foreach (var f in nodes.Where(n => n.NodeClass != "Variable"))
+                MarkFull(f.NodeId, above.Concat(Chain(f).Select(c => c.NodeId)));
+        }
+        return (found, truncated);
     }
 
     private void MarkFull(string folderId, IEnumerable<string> ancestors)
