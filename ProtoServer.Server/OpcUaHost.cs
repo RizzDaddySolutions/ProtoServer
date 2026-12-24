@@ -90,7 +90,7 @@ public sealed class OpcUaHost : IAsyncDisposable
                 UserTokenPolicies = userPolicies,
                 MinRequestThreadCount = 5,
                 MaxRequestThreadCount = 100,
-                MaxQueuedRequestCount = 200,
+                MaxQueuedRequestCount = MaxQueuedRequests(_engine.Tags.Count),
             },
             TraceConfiguration = new TraceConfiguration(),
         };
@@ -111,6 +111,13 @@ public sealed class OpcUaHost : IAsyncDisposable
         await _app.Start(_server);
         _log.LogInformation("OPC UA server listening on {Url}", EndpointUrl);
     }
+
+    /// <summary>
+    /// How many requests may wait before the server answers BadServerTooBusy. Some clients (node-opcua, so RizzScada) send
+    /// one CreateMonitoredItems request per tag, all at once, and do not retry a refused one: that tag stays bad. Leave room
+    /// for several such clients (re)connecting together.
+    /// </summary>
+    internal static int MaxQueuedRequests(int tagCount) => (int)Math.Clamp(tagCount * 4L, 10_000, 1_000_000);
 
     /// <summary>
     /// The subject and application URI of a certificate in <paramref name="store"/> whose common name is
