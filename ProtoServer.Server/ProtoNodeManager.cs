@@ -108,16 +108,8 @@ public sealed class ProtoNodeManager : CustomNodeManager2
                     _engine.Audit?.Invoke("write-denied", who.Name, tag.NodePath, $"{value}");
                     return StatusCodes.BadUserAccessDenied;
                 }
-                try
-                {
-                    _engine.WriteAsync(tag, value).Wait(TimeSpan.FromSeconds(5));
-                    _engine.Audit?.Invoke("write", who.Name, tag.NodePath, $"{value}");
-                    return ServiceResult.Good;
-                }
-                catch (Exception)
-                {
-                    return StatusCodes.BadCommunicationError;
-                }
+                // The node manager's lock is held here; Write sends the value to the device after releasing it.
+                return new PendingWrite(tag, value, who.Name);
             };
         }
 
@@ -129,6 +121,44 @@ public sealed class ProtoNodeManager : CustomNodeManager2
         if (tag.Config.EuMin is not null && tag.Config.EuMax is not null)
             AddProperty(variable, tag, BrowseNames.EURange, DataTypeIds.Range, new Opc.Ua.Range(tag.Config.EuMax.Value, tag.Config.EuMin.Value));
         return variable;
+    }
+
+    /// <summary>A write that passed the access and type checks but has not been sent to the device yet.</summary>
+    private sealed class PendingWrite(TagRuntime tag, object value, string user) : ServiceResult(StatusCodes.BadRequestNotComplete)
+    {
+        public TagRuntime Tag { get; } = tag;
+        public object Value { get; } = value;
+        public string User { get; } = user;
+    }
+
+    private static readonly TimeSpan DeviceWriteTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The base class checks the writes under <see cref="CustomNodeManager2.Lock"/>. The device I/O must happen outside it:
+    /// every read, subscription and tag update needs the same lock (including the update that completes a write), so waiting
+    /// for a device while holding it stalls all clients until the request queue is full.
+    /// </summary>
+    public override void Write(OperationContext context, IList<WriteValue> nodesToWrite, IList<ServiceResult> errors)
+    {
+        base.Write(context, nodesToWrite, errors);
+        for (var i = 0; i < errors.Count; i++)
+            if (errors[i] is PendingWrite write)
+                errors[i] = WriteToDevice(write);
+    }
+
+    private ServiceResult WriteToDevice(PendingWrite write)
+    {
+        try
+        {
+            // On success the engine updates the tag, and with it the node (see OnTagUpdated).
+            if (!_engine.WriteAsync(write.Tag, write.Value).Wait(DeviceWriteTimeout)) return StatusCodes.BadTimeout;
+            _engine.Audit?.Invoke("write", write.User, write.Tag.NodePath, $"{write.Value}");
+            return ServiceResult.Good;
+        }
+        catch (Exception)
+        {
+            return StatusCodes.BadCommunicationError;
+        }
     }
 
     private void AddProperty<T>(BaseDataVariableState owner, TagRuntime tag, string name, NodeId dataType, T value)
